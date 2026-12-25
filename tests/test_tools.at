@@ -261,3 +261,21 @@ RUN_TEST_REGFTOOL_AND_COMPARE_STDOUT(
   [regfexport],
   [],
   test_inputs_regfexport)
+
+AT_SETUP([regfexport with stdout and stderr in the same file])
+
+AT_SKIP_IF(
+  [test -n "${SKIP_TOOLS_TESTS}" || test -n "${SKIP_TOOLS_END_TO_END_TESTS}"])
+
+AT_SKIP_IF([test -z "${SED}"])
+
+AT_CHECK([ath_fn_run_regftools_binary regfexport missing > output 2>&1], [1])
+
+AT_CHECK(
+  [${SED} -n '1s/ .*//p;3p' output],
+  [0],
+  [regfexport
+Unable to open: missing.
+])
+
+AT_CLEANUP

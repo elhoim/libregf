@@ -24,6 +24,14 @@
 #include <memory.h>
 #include <types.h>
 
+#if defined( HAVE_IO_H ) || defined( WINAPI )
+#include <io.h>
+#endif
+
+#if defined( HAVE_UNISTD_H )
+#include <unistd.h>
+#endif
+
 #include "regftools_i18n.h"
 #include "regftools_libbfio.h"
 #include "regftools_libcerror.h"
@@ -37,6 +45,10 @@
 #include "regftools_output.h"
 
 /* Initializes output settings
+ *
+ * The standard IO mode applies to stdout, stderr is always unbuffered. Note that
+ * stdout must be flushed before writing to stderr to preserve the order of the output
+ *
  * Returns 1 if successful or -1 on error
  */
 int regftools_output_initialize(
@@ -58,12 +70,36 @@ int regftools_output_initialize(
 
 		return( -1 );
 	}
+#if defined( HAVE_DEBUG_OUTPUT )
+	/* Debug output is written to stderr in between the output of the tool
+	 */
+	stdio_mode = _IONBF;
+
+#else
+	/* Output to a terminal should appear at once
+	 */
+#if defined( WINAPI ) && !defined( __CYGWIN__ )
+	if( _isatty(
+	     _fileno(
+	      stdout ) ) != 0 )
+#else
+	if( isatty(
+	     fileno(
+	      stdout ) ) != 0 )
+#endif
+	{
+		stdio_mode = _IONBF;
+	}
+#endif /* defined( HAVE_DEBUG_OUTPUT ) */
+
 #if !defined( __BORLANDC__ )
+	/* The size is ignored for unbuffered output, otherwise it must be 2 or more on Windows
+	 */
 	if( setvbuf(
 	     stdout,
 	     NULL,
 	     stdio_mode,
-	     0 ) != 0 )
+	     4096 ) != 0 )
 	{
 		libcerror_error_set(
 		 error,
@@ -77,7 +113,7 @@ int regftools_output_initialize(
 	if( setvbuf(
 	     stderr,
 	     NULL,
-	     stdio_mode,
+	     _IONBF,
 	     0 ) != 0 )
 	{
 		libcerror_error_set(
@@ -138,6 +174,9 @@ void regftools_output_version_fprint(
 	 "%s %s\n\n",
          program,
 	 LIBREGF_VERSION_STRING );
+
+	fflush(
+	 stream );
 }
 
 /* Prints the detailed version information
