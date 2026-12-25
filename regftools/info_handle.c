@@ -1429,6 +1429,10 @@ int info_handle_key_fprint(
 		     sub_key_index < number_of_sub_keys;
 		     sub_key_index++ )
 		{
+			if( info_handle->abort != 0 )
+			{
+				goto on_error;
+			}
 			if( libregf_key_get_sub_key_by_index(
 			     key,
 			     sub_key_index,

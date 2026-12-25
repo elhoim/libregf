@@ -198,6 +198,10 @@ int regftools_signal_detach(
 
 #else
 
+/* The signal handler that was set before regftools_signal_attach
+ */
+static void (*regftools_signal_previous_handler)( regftools_signal_t ) = SIG_DFL;
+
 /* Attaches a signal handler for SIGINT
  * Returns 1 if successful or -1 on error
  */
@@ -218,10 +222,14 @@ int regftools_signal_attach(
 
 		return( -1 );
 	}
-	if( signal(
-	     SIGINT,
-	     signal_handler ) == SIG_ERR )
+	regftools_signal_previous_handler = signal(
+	                                     SIGINT,
+	                                     signal_handler );
+
+	if( regftools_signal_previous_handler == SIG_ERR )
 	{
+		regftools_signal_previous_handler = SIG_DFL;
+
 		libcerror_error_set(
 		 error,
 		 LIBCERROR_ERROR_DOMAIN_RUNTIME,
@@ -230,6 +238,14 @@ int regftools_signal_attach(
 		 function );
 
 		return( -1 );
+	}
+	/* Continue to ignore SIGINT, for example when running in the background of a script
+	 */
+	if( regftools_signal_previous_handler == SIG_IGN )
+	{
+		signal(
+		 SIGINT,
+		 SIG_IGN );
 	}
 	return( 1 );
 }
@@ -244,7 +260,7 @@ int regftools_signal_detach(
 
 	if( signal(
 	     SIGINT,
-	     SIG_DFL ) == SIG_ERR )
+	     regftools_signal_previous_handler ) == SIG_ERR )
 	{
 		libcerror_error_set(
 		 error,

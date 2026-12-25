@@ -34,6 +34,10 @@
 #include <io.h>
 #endif
 
+#if defined( HAVE_SIGNAL_H )
+#include <signal.h>
+#endif
+
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
 #include <stdlib.h>
 #endif
@@ -66,6 +70,11 @@ void regfexport_signal_handler(
 	REGFTOOLS_UNREFERENCED_PARAMETER( signal )
 
 	regfexport_abort = 1;
+
+	/* A second signal terminates the program
+	 */
+	regftools_signal_detach(
+	 NULL );
 
 	if( regfexport_export_handle != NULL )
 	{
@@ -155,7 +164,7 @@ int main( int argc, char * const argv[] )
 		goto on_error;
 	}
 	if( regftools_output_initialize(
-	     _IONBF,
+	     _IOFBF,
 	     &error ) != 1 )
 	{
 		fprintf(
@@ -331,34 +340,67 @@ int main( int argc, char * const argv[] )
 
 		goto on_error;
 	}
+	/* Attach the signal handler to prevent losing buffered output
+	 */
+	if( regftools_signal_attach(
+	     regfexport_signal_handler,
+	     &error ) != 1 )
+	{
+		fprintf(
+		 stderr,
+		 "Unable to attach signal handler.\n" );
+
+		goto on_error;
+	}
 	if( key_path != NULL )
 	{
-		if( export_handle_export_key_path(
-		     regfexport_export_handle,
-		     key_path,
-		     log_handle,
-		     &error ) != 1 )
-		{
-			fprintf(
-			 stderr,
-			 "Unable to export key path.\n" );
-
-			goto on_error;
-		}
+		result = export_handle_export_key_path(
+		          regfexport_export_handle,
+		          key_path,
+		          log_handle,
+		          &error );
 	}
 	else
 	{
-		if( export_handle_export_file(
-		     regfexport_export_handle,
-		     log_handle,
-		     &error ) != 1 )
-		{
-			fprintf(
-			 stderr,
-			 "Unable to export file.\n" );
+		result = export_handle_export_file(
+		          regfexport_export_handle,
+		          log_handle,
+		          &error );
+	}
+	/* Write the buffered output before any error message
+	 */
+	if( fflush(
+	     stdout ) != 0 )
+	{
+		result = -1;
+	}
+	if( regfexport_abort != 0 )
+	{
+		/* The signal handler is already detached, terminate the same way as without it
+		 */
+#if defined( HAVE_SIGNAL_H )
+		raise(
+		 SIGINT );
+#endif
+		goto on_error;
+	}
+	if( regftools_signal_detach(
+	     &error ) != 1 )
+	{
+		fprintf(
+		 stderr,
+		 "Unable to detach signal handler.\n" );
 
-			goto on_error;
-		}
+		goto on_error;
+	}
+	if( result != 1 )
+	{
+		fprintf(
+		 stderr,
+		 "Unable to export %s.\n",
+		 ( key_path != NULL ) ? "key path" : "file" );
+
+		goto on_error;
 	}
 	if( export_handle_close_input(
 	     regfexport_export_handle,
