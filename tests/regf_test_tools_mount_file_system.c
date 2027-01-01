@@ -32,6 +32,7 @@
 #include "regf_test_data.h"
 #include "regf_test_functions.h"
 #include "regf_test_libbfio.h"
+#include "regf_test_function_hooks.h"
 #include "regf_test_libcerror.h"
 #include "regf_test_libregf.h"
 #include "regf_test_macros.h"
@@ -1089,6 +1090,678 @@ on_error:
 	return( 0 );
 }
 
+#if !defined( WINAPI )
+
+/* Tests the mount_file_system_get_value_name_from_filename function with escaped characters
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_tools_mount_file_system_invalid_filenames(
+     void )
+{
+	mount_file_system_t *file_system = NULL;
+	system_character_t *value_name   = NULL;
+	size_t value_name_size           = 0;
+	libcerror_error_t *error         = NULL;
+	int result                       = 0;
+
+	result = mount_file_system_initialize(
+	          &file_system,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test a filename with a trailing escape character
+	 */
+	result = mount_file_system_get_value_name_from_filename(
+	          file_system,
+	          "a\\",
+	          2,
+	          &value_name,
+	          &value_name_size,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "value_name",
+	 value_name );
+
+	/* Test a filename with an unsupported escape sequence
+	 */
+	result = mount_file_system_get_value_name_from_filename(
+	          file_system,
+	          "a\\q",
+	          3,
+	          &value_name,
+	          &value_name_size,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "value_name",
+	 value_name );
+
+	/* Test a filename with a cut off hexadecimal escape sequence
+	 */
+	result = mount_file_system_get_value_name_from_filename(
+	          file_system,
+	          "\\x1",
+	          3,
+	          &value_name,
+	          &value_name_size,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "value_name",
+	 value_name );
+
+	/* Test a filename with an invalid first hexadecimal digit
+	 */
+	result = mount_file_system_get_value_name_from_filename(
+	          file_system,
+	          "\\xg0",
+	          4,
+	          &value_name,
+	          &value_name_size,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "value_name",
+	 value_name );
+
+	/* Test a filename with an invalid second hexadecimal digit
+	 */
+	result = mount_file_system_get_value_name_from_filename(
+	          file_system,
+	          "\\x0g",
+	          4,
+	          &value_name,
+	          &value_name_size,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "value_name",
+	 value_name );
+
+	/* Test a filename with an escaped printable character
+	 */
+	result = mount_file_system_get_value_name_from_filename(
+	          file_system,
+	          "\\x41",
+	          4,
+	          &value_name,
+	          &value_name_size,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "value_name",
+	 value_name );
+
+	/* Test a filename with an escaped end of string character
+	 */
+	result = mount_file_system_get_value_name_from_filename(
+	          file_system,
+	          "\\x00",
+	          4,
+	          &value_name,
+	          &value_name_size,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "value_name",
+	 value_name );
+
+	/* Test a filename with an invalid UTF-8 sequence
+	 */
+	result = mount_file_system_get_value_name_from_filename(
+	          file_system,
+	          "\xff",
+	          1,
+	          &value_name,
+	          &value_name_size,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "value_name",
+	 value_name );
+
+	/* Test a filename length that exceeds the maximum
+	 */
+	result = mount_file_system_get_value_name_from_filename(
+	          file_system,
+	          "a",
+	          (size_t) SSIZE_MAX,
+	          &value_name,
+	          &value_name_size,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test escaped control characters
+	 */
+	result = mount_file_system_get_value_name_from_filename(
+	          file_system,
+	          "\\x01\\x1f\\x7f\\x2f",
+	          16,
+	          &value_name,
+	          &value_name_size,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = memory_compare(
+	          value_name,
+	          "\x01\x1f\x7f/",
+	          5 );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	memory_free(
+	 value_name );
+
+	value_name = NULL;
+
+	result = mount_file_system_free(
+	          &file_system,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( value_name != NULL )
+	{
+		memory_free(
+		 value_name );
+	}
+	if( file_system != NULL )
+	{
+		mount_file_system_free(
+		 &file_system,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* !defined( WINAPI ) */
+
+#if defined( REGF_TEST_RWLOCK_HOOKS ) && defined( HAVE_REGF_TEST_MEMORY ) && !defined( WINAPI )
+
+/* Tests the mount_file_system functions with failing functions and invalid names
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_tools_mount_file_system_failures(
+     void )
+{
+	libbfio_handle_t *file_io_handle = NULL;
+	libregf_file_t *regf_file        = NULL;
+	libregf_key_t *root_key          = NULL;
+	mount_file_system_t *file_system = NULL;
+	uint8_t *hive_data               = NULL;
+	size_t hive_data_size            = 0;
+	int test_number                  = 0;
+	libregf_key_t *key               = NULL;
+	libregf_value_t *value           = NULL;
+	system_character_t *filename     = NULL;
+	size_t filename_size             = 0;
+	libcerror_error_t *error         = NULL;
+	int result                       = 0;
+
+	hive_data = regf_test_data_generate_hive(
+	             &hive_data_size );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "hive_data",
+	 hive_data );
+
+	result = regf_test_open_file_io_handle(
+	          &file_io_handle,
+	          hive_data,
+	          hive_data_size,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_file_initialize(
+	          &regf_file,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_file_open_file_io_handle(
+	          regf_file,
+	          file_io_handle,
+	          LIBREGF_OPEN_READ,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_system_initialize(
+	          &file_system,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_system_set_file(
+	          file_system,
+	          regf_file,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_file_get_root_key(
+	          regf_file,
+	          &root_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test looking up keys and values with failing locks and invalid filenames
+	 */
+	result = libregf_key_get_sub_key_by_utf8_name(
+	          root_key,
+	          (uint8_t *) "Software",
+	          8,
+	          &key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_key_get_value_by_utf8_name(
+	          key,
+	          (uint8_t *) "UVal",
+	          4,
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EACH_FAILURE(
+	 regf_test_pthread_rwlock_lock_attempts_before_fail,
+	 test_number,
+	 result,
+	 mount_file_system_get_filename_from_value(
+	  file_system,
+	  value,
+	  &filename,
+	  &filename_size,
+	  &error ),
+	 filename,
+	 error );
+
+	memory_free(
+	 filename );
+
+	filename = NULL;
+
+	REGF_TEST_ASSERT_EACH_FAILURE(
+	 regf_test_malloc_attempts_before_fail,
+	 test_number,
+	 result,
+	 mount_file_system_get_filename_from_value(
+	  file_system,
+	  value,
+	  &filename,
+	  &filename_size,
+	  &error ),
+	 filename,
+	 error );
+
+	memory_free(
+	 filename );
+
+	filename = NULL;
+
+	result = libregf_value_free(
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EACH_FAILURE(
+	 regf_test_pthread_rwlock_lock_attempts_before_fail,
+	 test_number,
+	 result,
+	 mount_file_system_get_filename_from_key(
+	  file_system,
+	  key,
+	  &filename,
+	  &filename_size,
+	  &error ),
+	 filename,
+	 error );
+
+	memory_free(
+	 filename );
+
+	filename = NULL;
+
+	result = libregf_key_free(
+	          &key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EACH_FAILURE(
+	 regf_test_pthread_rwlock_lock_attempts_before_fail,
+	 test_number,
+	 result,
+	 mount_file_system_get_value_by_filename(
+	  file_system,
+	  root_key,
+	  "StrVal",
+	  6,
+	  &value,
+	  &error ),
+	 value,
+	 error );
+
+	result = libregf_value_free(
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_system_get_value_by_filename(
+	          file_system,
+	          root_key,
+	          "a\\q",
+	          3,
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = mount_file_system_get_value_name_from_filename(
+	          file_system,
+	          "a",
+	          0,
+	          &filename,
+	          &filename_size,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "value",
+	 value );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "filename",
+	 filename );
+
+	result = libregf_key_free(
+	          &root_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_system_free(
+	          &file_system,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_file_free(
+	          &regf_file,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = regf_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	memory_free(
+	 hive_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( filename != NULL )
+	{
+		memory_free(
+		 filename );
+	}
+	if( key != NULL )
+	{
+		libregf_key_free(
+		 &key,
+		 NULL );
+	}
+	if( value != NULL )
+	{
+		libregf_value_free(
+		 &value,
+		 NULL );
+	}
+	if( root_key != NULL )
+	{
+		libregf_key_free(
+		 &root_key,
+		 NULL );
+	}
+	if( file_system != NULL )
+	{
+		mount_file_system_free(
+		 &file_system,
+		 NULL );
+	}
+	if( regf_file != NULL )
+	{
+		libregf_file_free(
+		 &regf_file,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( hive_data != NULL )
+	{
+		memory_free(
+		 hive_data );
+	}
+	return( 0 );
+}
+
+#endif /* defined( REGF_TEST_RWLOCK_HOOKS ) && defined( HAVE_REGF_TEST_MEMORY ) && !defined( WINAPI ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -1111,6 +1784,22 @@ int main(
 	REGF_TEST_RUN(
 	 "mount_file_system_operations",
 	 regf_test_tools_mount_file_system_operations );
+
+#if !defined( WINAPI )
+
+	REGF_TEST_RUN(
+	 "mount_file_system_invalid_filenames",
+	 regf_test_tools_mount_file_system_invalid_filenames );
+
+#endif /* !defined( WINAPI ) */
+
+#if defined( REGF_TEST_RWLOCK_HOOKS ) && defined( HAVE_REGF_TEST_MEMORY ) && !defined( WINAPI )
+
+	REGF_TEST_RUN(
+	 "mount_file_system_failures",
+	 regf_test_tools_mount_file_system_failures );
+
+#endif /* defined( REGF_TEST_RWLOCK_HOOKS ) && defined( HAVE_REGF_TEST_MEMORY ) && !defined( WINAPI ) */
 
 	return( EXIT_SUCCESS );
 

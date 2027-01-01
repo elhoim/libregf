@@ -746,6 +746,79 @@ on_error:
 	return( 0 );
 }
 
+#if defined( HAVE_REGF_TEST_MEMORY )
+
+/* Tests the libregf_check_file_signature function with malloc failing
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_check_file_signature_memory_errors(
+     void )
+{
+	uint8_t *hive_data       = NULL;
+	void *no_object          = NULL;
+	size_t hive_data_size    = 0;
+	int test_number          = 0;
+	libcerror_error_t *error = NULL;
+	int result               = 0;
+
+	hive_data = regf_test_data_generate_hive(
+	             &hive_data_size );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "hive_data",
+	 hive_data );
+
+	result = regf_test_data_write_file(
+	          "regf_test_support_signature.dat",
+	          hive_data,
+	          hive_data_size );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_free(
+	 hive_data );
+
+	hive_data = NULL;
+
+	/* Test libregf_check_file_signature with malloc failing
+	 */
+	REGF_TEST_ASSERT_EACH_FAILURE(
+	 regf_test_malloc_attempts_before_fail,
+	 test_number,
+	 result,
+	 libregf_check_file_signature(
+	  "regf_test_support_signature.dat",
+	  &error ),
+	 no_object,
+	 error );
+
+	remove(
+	 "regf_test_support_signature.dat" );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( hive_data != NULL )
+	{
+		memory_free(
+		 hive_data );
+	}
+	remove(
+	 "regf_test_support_signature.dat" );
+
+	return( 0 );
+}
+
+#endif /* defined( HAVE_REGF_TEST_MEMORY ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -852,6 +925,14 @@ int main(
 		remove(
 		 "regf_test_support_synthetic.dat" );
 	}
+#if defined( HAVE_REGF_TEST_MEMORY )
+
+	REGF_TEST_RUN(
+	 "libregf_check_file_signature_memory_errors",
+	 regf_test_check_file_signature_memory_errors );
+
+#endif /* defined( HAVE_REGF_TEST_MEMORY ) */
+
 	return( EXIT_SUCCESS );
 
 on_error:

@@ -21,6 +21,7 @@
 
 #include <common.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -39,6 +40,7 @@
 
 #include "../libregf/libregf_hive_bins_list.h"
 #include "../libregf/libregf_io_handle.h"
+#include "../libregf/libregf_hive_bin_cell.h"
 
 uint8_t regf_test_hive_bins_list_data1[ 8192 ] = {
 	0x72, 0x65, 0x67, 0x66, 0x01, 0x00, 0x00, 0x00, 0x01, 0x00, 0x00, 0x00, 0x56, 0x1b, 0x0b, 0x4c,
@@ -1915,6 +1917,213 @@ on_error:
 
 #endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
 
+#if defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
+
+/* Tests the libregf_hive_bins_list functions with missing and mismatching values
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_hive_bins_list_invalid_values(
+     void )
+{
+	uint8_t data[ 8192 ];
+
+	libbfio_handle_t *file_io_handle         = NULL;
+	libfcache_cache_t *data_cache            = NULL;
+	libregf_hive_bin_cell_t *hive_bin_cell   = NULL;
+	libregf_hive_bins_list_t *hive_bins_list = NULL;
+	libregf_io_handle_t *io_handle           = NULL;
+	libcerror_error_t *error                 = NULL;
+	int result                               = 0;
+
+	if( memory_set(
+	     data,
+	     0,
+	     8192 ) == NULL )
+	{
+		goto on_error;
+	}
+
+	result = regf_test_open_file_io_handle(
+	          &file_io_handle,
+	          data,
+	          8192,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_hive_bins_list_initialize(
+	          &hive_bins_list,
+	          io_handle,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test read without a single hive bin header
+	 */
+	result = libregf_hive_bins_list_read_file_io_handle(
+	          hive_bins_list,
+	          file_io_handle,
+	          4096,
+	          4096,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Test reading a hive bin with a size that differs from the one in the list
+	 */
+	data[ 4096 ] = 'h';
+
+	data[ 4097 ] = 'b';
+
+	data[ 4098 ] = 'i';
+
+	data[ 4099 ] = 'n';
+
+	data[ 4105 ] = 0x10;
+
+	/* One cell of 4064 bytes, so that only the hive bin size is invalid
+	 */
+	data[ 4128 ] = 0x20;
+	data[ 4129 ] = 0xf0;
+	data[ 4130 ] = 0xff;
+	data[ 4131 ] = 0xff;
+
+	result = libregf_hive_bins_list_append_bin(
+	          hive_bins_list,
+	          4096,
+	          8192,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_hive_bins_list_get_cell_at_offset(
+	          hive_bins_list,
+	          file_io_handle,
+	          32,
+	          &hive_bin_cell,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test empty cache without a cache
+	 */
+	data_cache = hive_bins_list->data_cache;
+
+	hive_bins_list->data_cache = NULL;
+
+	result = libregf_hive_bins_list_empty_cache(
+	          hive_bins_list,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	hive_bins_list->data_cache = data_cache;
+
+	data_cache = NULL;
+
+	result = libregf_hive_bins_list_free(
+	          &hive_bins_list,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = regf_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( data_cache != NULL )
+	{
+		hive_bins_list->data_cache = data_cache;
+	}
+	if( hive_bins_list != NULL )
+	{
+		libregf_hive_bins_list_free(
+		 &hive_bins_list,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libregf_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -2107,6 +2316,14 @@ int main(
 	 error );
 
 #endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
+#endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
+
+#if defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
+
+	REGF_TEST_RUN(
+	 "libregf_hive_bins_list_invalid_values",
+	 regf_test_hive_bins_list_invalid_values );
+
 #endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
 
 	return( EXIT_SUCCESS );

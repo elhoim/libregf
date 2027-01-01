@@ -45,6 +45,11 @@
 #endif
 #endif /* defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) */
 
+#if defined( HAVE_MULTI_THREAD_SUPPORT ) && !defined( WINAPI ) && defined( HAVE_PTHREAD_H )
+#include <errno.h>
+#include <pthread.h>
+#endif
+
 #include "regf_test_function_hooks.h"
 
 #if defined( REGF_TEST_FUNCTION_HOOKS )
@@ -182,5 +187,186 @@ regf_test_sighandler_t signal(
 }
 
 #endif /* defined( HAVE_SIGNAL_H ) */
+
+#if defined( REGF_TEST_RWLOCK_HOOKS )
+
+static int (*regf_test_real_pthread_rwlock_destroy)( pthread_rwlock_t * )                           = NULL;
+static int (*regf_test_real_pthread_rwlock_init)( pthread_rwlock_t *, const pthread_rwlockattr_t * ) = NULL;
+static int (*regf_test_real_pthread_rwlock_rdlock)( pthread_rwlock_t * )                            = NULL;
+static int (*regf_test_real_pthread_rwlock_wrlock)( pthread_rwlock_t * )                            = NULL;
+static int (*regf_test_real_pthread_rwlock_unlock)( pthread_rwlock_t * )                            = NULL;
+int regf_test_pthread_rwlock_destroy_attempts_before_fail                                           = -1;
+int regf_test_pthread_rwlock_init_attempts_before_fail                                              = -1;
+int regf_test_pthread_rwlock_lock_attempts_before_fail                                              = -1;
+int regf_test_pthread_rwlock_unlock_attempts_before_fail                                            = -1;
+
+/* Custom pthread_rwlock_destroy for testing function error cases
+ * The lock is destroyed also when a failure is reported
+ * Returns 0 on success or an error number
+ */
+int pthread_rwlock_destroy(
+     pthread_rwlock_t *read_write_lock )
+{
+	int result = 0;
+
+	if( regf_test_real_pthread_rwlock_destroy == NULL )
+	{
+		regf_test_real_pthread_rwlock_destroy = dlsym(
+		                                         RTLD_NEXT,
+		                                         "pthread_rwlock_destroy" );
+
+		if( regf_test_real_pthread_rwlock_destroy == NULL )
+		{
+			return( EINVAL );
+		}
+	}
+	result = regf_test_real_pthread_rwlock_destroy(
+	          read_write_lock );
+
+	if( regf_test_pthread_rwlock_destroy_attempts_before_fail == 0 )
+	{
+		regf_test_pthread_rwlock_destroy_attempts_before_fail = -1;
+
+		return( EBUSY );
+	}
+	else if( regf_test_pthread_rwlock_destroy_attempts_before_fail > 0 )
+	{
+		regf_test_pthread_rwlock_destroy_attempts_before_fail--;
+	}
+	return( result );
+}
+
+/* Custom pthread_rwlock_init for testing function error cases
+ * Returns 0 on success or an error number
+ */
+int pthread_rwlock_init(
+     pthread_rwlock_t *read_write_lock,
+     const pthread_rwlockattr_t *attributes )
+{
+	if( regf_test_real_pthread_rwlock_init == NULL )
+	{
+		regf_test_real_pthread_rwlock_init = dlsym(
+		                                      RTLD_NEXT,
+		                                      "pthread_rwlock_init" );
+
+		if( regf_test_real_pthread_rwlock_init == NULL )
+		{
+			return( EINVAL );
+		}
+	}
+	if( regf_test_pthread_rwlock_init_attempts_before_fail == 0 )
+	{
+		regf_test_pthread_rwlock_init_attempts_before_fail = -1;
+
+		return( EAGAIN );
+	}
+	else if( regf_test_pthread_rwlock_init_attempts_before_fail > 0 )
+	{
+		regf_test_pthread_rwlock_init_attempts_before_fail--;
+	}
+	return( regf_test_real_pthread_rwlock_init(
+	         read_write_lock,
+	         attributes ) );
+}
+
+/* Custom pthread_rwlock_rdlock for testing function error cases
+ * Returns 0 on success or an error number
+ */
+int pthread_rwlock_rdlock(
+     pthread_rwlock_t *read_write_lock )
+{
+	if( regf_test_real_pthread_rwlock_rdlock == NULL )
+	{
+		regf_test_real_pthread_rwlock_rdlock = dlsym(
+		                                       RTLD_NEXT,
+		                                       "pthread_rwlock_rdlock" );
+
+		if( regf_test_real_pthread_rwlock_rdlock == NULL )
+		{
+			return( EINVAL );
+		}
+	}
+	if( regf_test_pthread_rwlock_lock_attempts_before_fail == 0 )
+	{
+		regf_test_pthread_rwlock_lock_attempts_before_fail = -1;
+
+		return( EINVAL );
+	}
+	else if( regf_test_pthread_rwlock_lock_attempts_before_fail > 0 )
+	{
+		regf_test_pthread_rwlock_lock_attempts_before_fail--;
+	}
+	return( regf_test_real_pthread_rwlock_rdlock(
+	         read_write_lock ) );
+}
+
+/* Custom pthread_rwlock_wrlock for testing function error cases
+ * Returns 0 on success or an error number
+ */
+int pthread_rwlock_wrlock(
+     pthread_rwlock_t *read_write_lock )
+{
+	if( regf_test_real_pthread_rwlock_wrlock == NULL )
+	{
+		regf_test_real_pthread_rwlock_wrlock = dlsym(
+		                                       RTLD_NEXT,
+		                                       "pthread_rwlock_wrlock" );
+
+		if( regf_test_real_pthread_rwlock_wrlock == NULL )
+		{
+			return( EINVAL );
+		}
+	}
+	if( regf_test_pthread_rwlock_lock_attempts_before_fail == 0 )
+	{
+		regf_test_pthread_rwlock_lock_attempts_before_fail = -1;
+
+		return( EINVAL );
+	}
+	else if( regf_test_pthread_rwlock_lock_attempts_before_fail > 0 )
+	{
+		regf_test_pthread_rwlock_lock_attempts_before_fail--;
+	}
+	return( regf_test_real_pthread_rwlock_wrlock(
+	         read_write_lock ) );
+}
+
+/* Custom pthread_rwlock_unlock for testing function error cases
+ * The lock is released also when a failure is reported, so that it can be used again
+ * Returns 0 on success or an error number
+ */
+int pthread_rwlock_unlock(
+     pthread_rwlock_t *read_write_lock )
+{
+	int result = 0;
+
+	if( regf_test_real_pthread_rwlock_unlock == NULL )
+	{
+		regf_test_real_pthread_rwlock_unlock = dlsym(
+		                                        RTLD_NEXT,
+		                                        "pthread_rwlock_unlock" );
+
+		if( regf_test_real_pthread_rwlock_unlock == NULL )
+		{
+			return( EINVAL );
+		}
+	}
+	result = regf_test_real_pthread_rwlock_unlock(
+	          read_write_lock );
+
+	if( regf_test_pthread_rwlock_unlock_attempts_before_fail == 0 )
+	{
+		regf_test_pthread_rwlock_unlock_attempts_before_fail = -1;
+
+		return( EINVAL );
+	}
+	else if( regf_test_pthread_rwlock_unlock_attempts_before_fail > 0 )
+	{
+		regf_test_pthread_rwlock_unlock_attempts_before_fail--;
+	}
+	return( result );
+}
+
+#endif /* defined( REGF_TEST_RWLOCK_HOOKS ) */
 #endif /* defined( HAVE_GNU_DL_DLSYM ) && defined( __GNUC__ ) */
 #endif /* defined( REGF_TEST_FUNCTION_HOOKS ) */

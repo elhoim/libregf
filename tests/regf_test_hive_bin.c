@@ -20,6 +20,7 @@
  */
 
 #include <common.h>
+#include <byte_stream.h>
 #include <file_stream.h>
 #include <types.h>
 
@@ -36,6 +37,7 @@
 #include "regf_test_unused.h"
 
 #include "../libregf/libregf_hive_bin.h"
+#include "../libregf/libregf_libcdata.h"
 
 uint8_t regf_test_hive_bin_data1[ 4096 ] = {
 	0x68, 0x62, 0x69, 0x6e, 0x00, 0x00, 0x00, 0x00, 0x00, 0x10, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00,
@@ -1193,6 +1195,368 @@ on_error:
 
 #endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
 
+#if defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
+
+/* Tests the libregf_hive_bin functions with cut off data and missing values
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_hive_bin_invalid_values(
+     void )
+{
+	/* One cell of 8 bytes followed by 3 bytes
+	 */
+	uint8_t data[ 11 ]                     = { 0xf8, 0xff, 0xff, 0xff, 'a', 'b', 'c', 'd', 0, 0, 0 };
+
+	libcdata_array_t *cells_array          = NULL;
+	libregf_hive_bin_cell_t *hive_bin_cell = NULL;
+	libregf_hive_bin_t *hive_bin           = NULL;
+	libcerror_error_t *error               = NULL;
+	int result                             = 0;
+
+	result = libregf_hive_bin_initialize(
+	          &hive_bin,
+	          0,
+	          4096,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test read cells data where the last cell size is cut off
+	 */
+	result = libregf_hive_bin_read_cells_data(
+	          hive_bin,
+	          data,
+	          11,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libregf_hive_bin_free(
+	          &hive_bin,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test read cells from a file IO handle with an invalid hive bin
+	 */
+	result = libregf_hive_bin_initialize(
+	          &hive_bin,
+	          0,
+	          4096,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_hive_bin_read_cells_file_io_handle(
+	          hive_bin,
+	          NULL,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	cells_array = hive_bin->cells_array;
+
+	hive_bin->cells_array = NULL;
+
+	result = libregf_hive_bin_read_cells_file_io_handle(
+	          hive_bin,
+	          NULL,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libregf_hive_bin_get_cell_at_offset(
+	          hive_bin,
+	          0,
+	          &hive_bin_cell,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	hive_bin->cells_array = cells_array;
+
+	cells_array = NULL;
+
+	result = libregf_hive_bin_free(
+	          &hive_bin,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( cells_array != NULL )
+	{
+		hive_bin->cells_array = cells_array;
+	}
+	if( hive_bin != NULL )
+	{
+		libregf_hive_bin_free(
+		 &hive_bin,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
+
+#if defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
+
+/* Tests the libregf_hive_bin functions with a large or missing cells array
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_hive_bin_cells_array_errors(
+     void )
+{
+	uint8_t data[ 320 ];
+
+	libcdata_array_t *cells_array = NULL;
+	libregf_hive_bin_t *hive_bin  = NULL;
+	uint16_t number_of_cells      = 0;
+	int cell_index                = 0;
+	libcerror_error_t *error      = NULL;
+	int result                    = 0;
+
+	/* Initialize a hive bin with 40 cells of 8 bytes
+	 */
+	for( cell_index = 0;
+	     cell_index < 40;
+	     cell_index++ )
+	{
+		byte_stream_copy_from_uint32_little_endian(
+		 &( data[ cell_index * 8 ] ),
+		 0xfffffff8UL );
+	}
+
+#if defined( HAVE_REGF_TEST_MEMORY )
+
+	/* Test read cells data with realloc failing while the cells array grows
+	 */
+	result = libregf_hive_bin_initialize(
+	          &hive_bin,
+	          0,
+	          4096,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	regf_test_realloc_attempts_before_fail = 0;
+
+	result = libregf_hive_bin_read_cells_data(
+	          hive_bin,
+	          data,
+	          320,
+	          &error );
+
+	if( regf_test_realloc_attempts_before_fail != -1 )
+	{
+		regf_test_realloc_attempts_before_fail = -1;
+	}
+	else
+	{
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		REGF_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+	}
+	libcerror_error_free(
+	 &error );
+
+	result = libregf_hive_bin_free(
+	          &hive_bin,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+#endif /* defined( HAVE_REGF_TEST_MEMORY ) */
+
+	/* Test read cells from a file IO handle with a hive bin size of 0
+	 */
+	result = libregf_hive_bin_initialize(
+	          &hive_bin,
+	          0,
+	          0,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_hive_bin_read_cells_file_io_handle(
+	          hive_bin,
+	          NULL,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test get number of cells with more cells than fit in 16-bit
+	 */
+	result = libcdata_array_resize(
+	          hive_bin->cells_array,
+	          (int) UINT16_MAX + 1,
+	          NULL,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_hive_bin_get_number_of_cells(
+	          hive_bin,
+	          &number_of_cells,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test get number of cells without a cells array
+	 */
+	cells_array = hive_bin->cells_array;
+
+	hive_bin->cells_array = NULL;
+
+	result = libregf_hive_bin_get_number_of_cells(
+	          hive_bin,
+	          &number_of_cells,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	hive_bin->cells_array = cells_array;
+
+	cells_array = NULL;
+
+	result = libregf_hive_bin_free(
+	          &hive_bin,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( cells_array != NULL )
+	{
+		hive_bin->cells_array = cells_array;
+	}
+	if( hive_bin != NULL )
+	{
+		libregf_hive_bin_free(
+		 &hive_bin,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -1305,6 +1669,22 @@ int main(
 	REGF_TEST_ASSERT_IS_NULL(
 	 "error",
 	 error );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
+
+#if defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
+
+	REGF_TEST_RUN(
+	 "libregf_hive_bin_invalid_values",
+	 regf_test_hive_bin_invalid_values );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
+
+#if defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
+
+	REGF_TEST_RUN(
+	 "libregf_hive_bin_cells_array_errors",
+	 regf_test_hive_bin_cells_array_errors );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
 

@@ -30,6 +30,7 @@
 #endif
 
 #include "regf_test_data.h"
+#include "regf_test_function_hooks.h"
 #include "regf_test_libcerror.h"
 #include "regf_test_macros.h"
 #include "regf_test_memory.h"
@@ -691,6 +692,283 @@ on_error:
 	return( 0 );
 }
 
+#if defined( REGF_TEST_RWLOCK_HOOKS ) && defined( HAVE_REGF_TEST_MEMORY ) && !defined( WINAPI )
+
+/* Tests the mount_handle functions with failing functions
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_tools_mount_handle_failures(
+     void )
+{
+	mount_file_entry_t *entry    = NULL;
+	mount_handle_t *mount_handle = NULL;
+	uint8_t *hive_data           = NULL;
+	void *no_object              = NULL;
+	size_t hive_data_size        = 0;
+	int test_number              = 0;
+	libcerror_error_t *error     = NULL;
+	int result                   = 0;
+
+	hive_data = regf_test_data_generate_hive(
+	             &hive_data_size );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "hive_data",
+	 hive_data );
+
+	result = regf_test_data_write_file(
+	          "regf_test_mount_failures.dat",
+	          hive_data,
+	          hive_data_size );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_free(
+	 hive_data );
+
+	hive_data = NULL;
+
+	result = mount_handle_initialize(
+	          &mount_handle,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test mount_handle_open with malloc failing
+	 */
+	REGF_TEST_ASSERT_EACH_FAILURE(
+	 regf_test_malloc_attempts_before_fail,
+	 test_number,
+	 result,
+	 mount_handle_open(
+	  mount_handle,
+	  "regf_test_mount_failures.dat",
+	  &error ),
+	 no_object,
+	 error );
+
+	/* Test mount_handle_get_file_entry_by_path with failing functions
+	 */
+	REGF_TEST_ASSERT_EACH_FAILURE(
+	 regf_test_pthread_rwlock_lock_attempts_before_fail,
+	 test_number,
+	 result,
+	 mount_handle_get_file_entry_by_path(
+	  mount_handle,
+	  "/Software",
+	  &entry,
+	  &error ),
+	 entry,
+	 error );
+
+	result = mount_file_entry_free(
+	          &entry,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test mount_handle_get_file_entry_by_path with a value that does not exist and failing functions
+	 */
+	for( test_number = 0;
+	     test_number < 1024;
+	     test_number++ )
+	{
+		regf_test_pthread_rwlock_lock_attempts_before_fail = test_number;
+
+		result = mount_handle_get_file_entry_by_path(
+		          mount_handle,
+		          "/(values)/NonExistent",
+		          &entry,
+		          &error );
+
+		if( regf_test_pthread_rwlock_lock_attempts_before_fail != -1 )
+		{
+			regf_test_pthread_rwlock_lock_attempts_before_fail = -1;
+
+			break;
+		}
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		REGF_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	regf_test_pthread_rwlock_destroy_attempts_before_fail = 0;
+
+	result = mount_handle_get_file_entry_by_path(
+	          mount_handle,
+	          "/(values)/NonExistent",
+	          &entry,
+	          &error );
+
+	if( regf_test_pthread_rwlock_destroy_attempts_before_fail != -1 )
+	{
+		regf_test_pthread_rwlock_destroy_attempts_before_fail = -1;
+	}
+	else
+	{
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		REGF_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+	}
+	libcerror_error_free(
+	 &error );
+
+	REGF_TEST_ASSERT_EACH_FAILURE(
+	 regf_test_malloc_attempts_before_fail,
+	 test_number,
+	 result,
+	 mount_handle_get_file_entry_by_path(
+	  mount_handle,
+	  "/Software",
+	  &entry,
+	  &error ),
+	 entry,
+	 error );
+
+	result = mount_file_entry_free(
+	          &entry,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test mount_handle_close with failing locks
+	 */
+	regf_test_pthread_rwlock_lock_attempts_before_fail = 0;
+
+	result = mount_handle_close(
+	          mount_handle,
+	          &error );
+
+	if( regf_test_pthread_rwlock_lock_attempts_before_fail != -1 )
+	{
+		regf_test_pthread_rwlock_lock_attempts_before_fail = -1;
+	}
+	else
+	{
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		REGF_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+	}
+	libcerror_error_free(
+	 &error );
+
+	result = mount_handle_open(
+	          mount_handle,
+	          "regf_test_mount_failures.dat",
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	regf_test_pthread_rwlock_destroy_attempts_before_fail = 0;
+
+	result = mount_handle_close(
+	          mount_handle,
+	          &error );
+
+	if( regf_test_pthread_rwlock_destroy_attempts_before_fail != -1 )
+	{
+		regf_test_pthread_rwlock_destroy_attempts_before_fail = -1;
+	}
+	else
+	{
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		REGF_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+	}
+	libcerror_error_free(
+	 &error );
+
+	result = mount_handle_free(
+	          &mount_handle,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	remove(
+	 "regf_test_mount_failures.dat" );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( entry != NULL )
+	{
+		mount_file_entry_free(
+		 &entry,
+		 NULL );
+	}
+	if( mount_handle != NULL )
+	{
+		mount_handle_close(
+		 mount_handle,
+		 NULL );
+
+		mount_handle_free(
+		 &mount_handle,
+		 NULL );
+	}
+	if( hive_data != NULL )
+	{
+		memory_free(
+		 hive_data );
+	}
+	remove(
+	 "regf_test_mount_failures.dat" );
+
+	return( 0 );
+}
+
+#endif /* defined( REGF_TEST_RWLOCK_HOOKS ) && defined( HAVE_REGF_TEST_MEMORY ) && !defined( WINAPI ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -717,6 +995,14 @@ int main(
 	REGF_TEST_RUN(
 	 "mount_handle_with_input",
 	 regf_test_tools_mount_handle_with_input );
+
+#if defined( REGF_TEST_RWLOCK_HOOKS ) && defined( HAVE_REGF_TEST_MEMORY ) && !defined( WINAPI )
+
+	REGF_TEST_RUN(
+	 "mount_handle_failures",
+	 regf_test_tools_mount_handle_failures );
+
+#endif /* defined( REGF_TEST_RWLOCK_HOOKS ) && defined( HAVE_REGF_TEST_MEMORY ) && !defined( WINAPI ) */
 
 	return( EXIT_SUCCESS );
 
