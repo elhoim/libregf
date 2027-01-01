@@ -329,6 +329,8 @@ regf_test_key_SOURCES = \
 	regf_test_unused.h
 
 regf_test_key_LDADD = \
+	@LIBFDATA_LIBADD@ \
+	@LIBFCACHE_LIBADD@ \
 	@LIBBFIO_LIBADD@ \
 	@LIBCPATH_LIBADD@ \
 	@LIBCFILE_LIBADD@ \
@@ -723,6 +725,8 @@ regf_test_value_item_SOURCES = \
 	regf_test_value_item.c
 
 regf_test_value_item_LDADD = \
+	@LIBFDATA_LIBADD@ \
+	@LIBFCACHE_LIBADD@ \
 	@LIBBFIO_LIBADD@ \
 	@LIBCPATH_LIBADD@ \
 	@LIBCFILE_LIBADD@ \
