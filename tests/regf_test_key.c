@@ -2350,6 +2350,1306 @@ on_error:
 	return( 0 );
 }
 
+/* Tests the libregf_key_get_value_by_index function
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_key_get_value_by_index(
+     libregf_key_t *key )
+{
+	libcerror_error_t *error = NULL;
+	libregf_value_t *value   = NULL;
+	off64_t offset           = 0;
+	int result               = 0;
+
+	/* Test the first value
+	 */
+	result = libregf_key_get_value_by_index(
+	          key,
+	          0,
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "value",
+	 value );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_value_get_offset(
+	          value,
+	          &offset,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 (int64_t) offset,
+	 (int64_t) 5124 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_value_free(
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "value",
+	 value );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test the second value
+	 */
+	result = libregf_key_get_value_by_index(
+	          key,
+	          1,
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "value",
+	 value );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_value_get_offset(
+	          value,
+	          &offset,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 (int64_t) offset,
+	 (int64_t) 5188 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_value_free(
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "value",
+	 value );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test with an index that equals the number of values
+	 */
+	result = libregf_key_get_value_by_index(
+	          key,
+	          10,
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "value",
+	 value );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( value != NULL )
+	{
+		libregf_value_free(
+		 &value,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libregf_key_get_value_by_utf8_name function
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_key_get_value_by_utf8_name(
+     libregf_key_t *key )
+{
+	libcerror_error_t *error = NULL;
+	libregf_value_t *value   = NULL;
+	off64_t offset           = 0;
+	int result               = 0;
+
+	/* Test with a name in the same case
+	 */
+	result = libregf_key_get_value_by_utf8_name(
+	          key,
+	          (uint8_t *) "StrVal",
+	          6,
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "value",
+	 value );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_value_get_offset(
+	          value,
+	          &offset,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 (int64_t) offset,
+	 (int64_t) 5188 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_value_free(
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "value",
+	 value );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test with a name in a different case
+	 */
+	result = libregf_key_get_value_by_utf8_name(
+	          key,
+	          (uint8_t *) "EXPVAL",
+	          6,
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "value",
+	 value );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_value_get_offset(
+	          value,
+	          &offset,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 (int64_t) offset,
+	 (int64_t) 5252 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_value_free(
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "value",
+	 value );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test with a missing name and a size that is not 0
+	 */
+	result = libregf_key_get_value_by_utf8_name(
+	          key,
+	          NULL,
+	          6,
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "value",
+	 value );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( value != NULL )
+	{
+		libregf_value_free(
+		 &value,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libregf_key_get_value_by_utf16_name function
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_key_get_value_by_utf16_name(
+     libregf_key_t *key )
+{
+	uint16_t utf16_strval[ 6 ] = { 'S', 't', 'r', 'V', 'a', 'l' };
+	uint16_t utf16_expval[ 6 ] = { 'E', 'X', 'P', 'V', 'A', 'L' };
+
+	libcerror_error_t *error = NULL;
+	libregf_value_t *value   = NULL;
+	off64_t offset           = 0;
+	int result               = 0;
+
+	/* Test with a name in the same case
+	 */
+	result = libregf_key_get_value_by_utf16_name(
+	          key,
+	          utf16_strval,
+	          6,
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "value",
+	 value );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_value_get_offset(
+	          value,
+	          &offset,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 (int64_t) offset,
+	 (int64_t) 5188 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_value_free(
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "value",
+	 value );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test with a name in a different case
+	 */
+	result = libregf_key_get_value_by_utf16_name(
+	          key,
+	          utf16_expval,
+	          6,
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "value",
+	 value );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_value_get_offset(
+	          value,
+	          &offset,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 (int64_t) offset,
+	 (int64_t) 5252 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_value_free(
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "value",
+	 value );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test with a missing name and a size that is not 0
+	 */
+	result = libregf_key_get_value_by_utf16_name(
+	          key,
+	          NULL,
+	          6,
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "value",
+	 value );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( value != NULL )
+	{
+		libregf_value_free(
+		 &value,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libregf_key_get_sub_key_by_index function
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_key_get_sub_key_by_index(
+     libregf_key_t *key )
+{
+	libcerror_error_t *error = NULL;
+	libregf_key_t *sub_key   = NULL;
+	off64_t offset           = 0;
+	int result               = 0;
+
+	/* Test the first sub key
+	 */
+	result = libregf_key_get_sub_key_by_index(
+	          key,
+	          0,
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_get_offset(
+	          sub_key,
+	          &offset,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 (int64_t) offset,
+	 (int64_t) 4868 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_free(
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test the second sub key
+	 */
+	result = libregf_key_get_sub_key_by_index(
+	          key,
+	          1,
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_get_offset(
+	          sub_key,
+	          &offset,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 (int64_t) offset,
+	 (int64_t) 4996 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_free(
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test with an index that equals the number of sub keys
+	 */
+	result = libregf_key_get_sub_key_by_index(
+	          key,
+	          2,
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( sub_key != NULL )
+	{
+		libregf_key_free(
+		 &sub_key,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libregf_key_get_sub_key_by_utf8_name function
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_key_get_sub_key_by_utf8_name(
+     libregf_key_t *key )
+{
+	libcerror_error_t *error = NULL;
+	libregf_key_t *sub_key   = NULL;
+	off64_t offset           = 0;
+	int result               = 0;
+
+	/* Test with a name in the same case
+	 */
+	result = libregf_key_get_sub_key_by_utf8_name(
+	          key,
+	          (uint8_t *) "System",
+	          6,
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_get_offset(
+	          sub_key,
+	          &offset,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 (int64_t) offset,
+	 (int64_t) 4996 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_free(
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test with a name in a different case
+	 */
+	result = libregf_key_get_sub_key_by_utf8_name(
+	          key,
+	          (uint8_t *) "SOFTWARE",
+	          8,
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_get_offset(
+	          sub_key,
+	          &offset,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 (int64_t) offset,
+	 (int64_t) 4868 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_free(
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( sub_key != NULL )
+	{
+		libregf_key_free(
+		 &sub_key,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libregf_key_get_sub_key_by_utf8_path function
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_key_get_sub_key_by_utf8_path(
+     libregf_key_t *key )
+{
+	libcerror_error_t *error = NULL;
+	libregf_key_t *sub_key   = NULL;
+	off64_t offset           = 0;
+	int result               = 0;
+
+	/* Test with a path of multiple names
+	 */
+	result = libregf_key_get_sub_key_by_utf8_path(
+	          key,
+	          (uint8_t *) "Software\\Child",
+	          14,
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_get_offset(
+	          sub_key,
+	          &offset,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 (int64_t) offset,
+	 (int64_t) 6020 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_free(
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test with a leading separator
+	 */
+	result = libregf_key_get_sub_key_by_utf8_path(
+	          key,
+	          (uint8_t *) "\\System",
+	          7,
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_get_offset(
+	          sub_key,
+	          &offset,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 (int64_t) offset,
+	 (int64_t) 4996 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_free(
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test with a path of which the last name does not exist
+	 */
+	result = libregf_key_get_sub_key_by_utf8_path(
+	          key,
+	          (uint8_t *) "Software\\NoKey",
+	          14,
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( sub_key != NULL )
+	{
+		libregf_key_free(
+		 &sub_key,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libregf_key_get_sub_key_by_utf16_name function
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_key_get_sub_key_by_utf16_name(
+     libregf_key_t *key )
+{
+	uint16_t utf16_system[ 6 ]   = { 'S', 'y', 's', 't', 'e', 'm' };
+	uint16_t utf16_software[ 8 ] = { 'S', 'O', 'F', 'T', 'W', 'A', 'R', 'E' };
+
+	libcerror_error_t *error = NULL;
+	libregf_key_t *sub_key   = NULL;
+	off64_t offset           = 0;
+	int result               = 0;
+
+	/* Test with a name in the same case
+	 */
+	result = libregf_key_get_sub_key_by_utf16_name(
+	          key,
+	          utf16_system,
+	          6,
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_get_offset(
+	          sub_key,
+	          &offset,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 (int64_t) offset,
+	 (int64_t) 4996 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_free(
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test with a name in a different case
+	 */
+	result = libregf_key_get_sub_key_by_utf16_name(
+	          key,
+	          utf16_software,
+	          8,
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_get_offset(
+	          sub_key,
+	          &offset,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 (int64_t) offset,
+	 (int64_t) 4868 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_free(
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( sub_key != NULL )
+	{
+		libregf_key_free(
+		 &sub_key,
+		 NULL );
+	}
+	return( 0 );
+}
+
+/* Tests the libregf_key_get_sub_key_by_utf16_path function
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_key_get_sub_key_by_utf16_path(
+     libregf_key_t *key )
+{
+	uint16_t utf16_software_child[ 14 ]  = { 'S', 'o', 'f', 't', 'w', 'a', 'r', 'e', '\\', 'C', 'h', 'i', 'l', 'd' };
+	uint16_t utf16_separator_system[ 7 ] = { '\\', 'S', 'y', 's', 't', 'e', 'm' };
+	uint16_t utf16_software_nokey[ 14 ]  = { 'S', 'o', 'f', 't', 'w', 'a', 'r', 'e', '\\', 'N', 'o', 'K', 'e', 'y' };
+
+	libcerror_error_t *error = NULL;
+	libregf_key_t *sub_key   = NULL;
+	off64_t offset           = 0;
+	int result               = 0;
+
+	/* Test with a path of multiple names
+	 */
+	result = libregf_key_get_sub_key_by_utf16_path(
+	          key,
+	          utf16_software_child,
+	          14,
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_get_offset(
+	          sub_key,
+	          &offset,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 (int64_t) offset,
+	 (int64_t) 6020 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_free(
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test with a leading separator
+	 */
+	result = libregf_key_get_sub_key_by_utf16_path(
+	          key,
+	          utf16_separator_system,
+	          7,
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_get_offset(
+	          sub_key,
+	          &offset,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EQUAL_INT64(
+	 "offset",
+	 (int64_t) offset,
+	 (int64_t) 4996 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = libregf_key_free(
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	/* Test with a path of which the last name does not exist
+	 */
+	result = libregf_key_get_sub_key_by_utf16_path(
+	          key,
+	          utf16_software_nokey,
+	          14,
+	          &sub_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "sub_key",
+	 sub_key );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( sub_key != NULL )
+	{
+		libregf_key_free(
+		 &sub_key,
+		 NULL );
+	}
+	return( 0 );
+}
+
 #if defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
 
 /* Tests internal missing-member error cases on libregf_key_t
@@ -2754,6 +4054,46 @@ int main(
 	REGF_TEST_RUN_WITH_ARGS(
 	 "libregf_key_values_and_sub_keys",
 	 regf_test_key_values_and_sub_keys,
+	 root_key );
+
+	REGF_TEST_RUN_WITH_ARGS(
+	 "libregf_key_get_value_by_index",
+	 regf_test_key_get_value_by_index,
+	 root_key );
+
+	REGF_TEST_RUN_WITH_ARGS(
+	 "libregf_key_get_value_by_utf8_name",
+	 regf_test_key_get_value_by_utf8_name,
+	 root_key );
+
+	REGF_TEST_RUN_WITH_ARGS(
+	 "libregf_key_get_value_by_utf16_name",
+	 regf_test_key_get_value_by_utf16_name,
+	 root_key );
+
+	REGF_TEST_RUN_WITH_ARGS(
+	 "libregf_key_get_sub_key_by_index",
+	 regf_test_key_get_sub_key_by_index,
+	 root_key );
+
+	REGF_TEST_RUN_WITH_ARGS(
+	 "libregf_key_get_sub_key_by_utf8_name",
+	 regf_test_key_get_sub_key_by_utf8_name,
+	 root_key );
+
+	REGF_TEST_RUN_WITH_ARGS(
+	 "libregf_key_get_sub_key_by_utf8_path",
+	 regf_test_key_get_sub_key_by_utf8_path,
+	 root_key );
+
+	REGF_TEST_RUN_WITH_ARGS(
+	 "libregf_key_get_sub_key_by_utf16_name",
+	 regf_test_key_get_sub_key_by_utf16_name,
+	 root_key );
+
+	REGF_TEST_RUN_WITH_ARGS(
+	 "libregf_key_get_sub_key_by_utf16_path",
+	 regf_test_key_get_sub_key_by_utf16_path,
 	 root_key );
 
 #if defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
