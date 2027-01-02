@@ -31,6 +31,10 @@
 #include <io.h>
 #endif
 
+#if defined( HAVE_SIGNAL_H )
+#include <signal.h>
+#endif
+
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
 #include <stdlib.h>
 #endif
@@ -69,6 +73,11 @@ void regfinfo_signal_handler(
 	REGFTOOLS_UNREFERENCED_PARAMETER( signal )
 
 	regfinfo_abort = 1;
+
+	/* A second signal terminates the program
+	 */
+	regftools_signal_detach(
+	 NULL );
 
 	if( regfinfo_info_handle != NULL )
 	{
@@ -157,7 +166,7 @@ int main( int argc, char * const argv[] )
 		goto on_error;
 	}
 	if( regftools_output_initialize(
-	     _IONBF,
+	     _IOFBF,
 	     &error ) != 1 )
 	{
 		fprintf(
@@ -324,34 +333,67 @@ int main( int argc, char * const argv[] )
 
 		goto on_error;
 	}
+	/* Attach the signal handler to prevent losing buffered output
+	 */
+	if( regftools_signal_attach(
+	     regfinfo_signal_handler,
+	     &error ) != 1 )
+	{
+		fprintf(
+		 stderr,
+		 "Unable to attach signal handler.\n" );
+
+		goto on_error;
+	}
 	switch( option_mode )
 	{
 		case REGFINFO_MODE_KEY_VALUE_HIERARCHY:
-			if( info_handle_key_value_hierarchy_fprint(
-			     regfinfo_info_handle,
-			     &error ) != 1 )
-			{
-				fprintf(
-				 stderr,
-				 "Unable to print key and value hierarchy.\n" );
+			result = info_handle_key_value_hierarchy_fprint(
+			          regfinfo_info_handle,
+			          &error );
 
-				goto on_error;
-			}
 			break;
 
 		case REGFINFO_MODE_FILE:
 		default:
-			if( info_handle_file_fprint(
-			     regfinfo_info_handle,
-			     &error ) != 1 )
-			{
-				fprintf(
-				 stderr,
-				 "Unable to print file information.\n" );
+			result = info_handle_file_fprint(
+			          regfinfo_info_handle,
+			          &error );
 
-				goto on_error;
-			}
 			break;
+	}
+	/* Write the buffered output before any error message
+	 */
+	fflush(
+	 stdout );
+
+	if( regfinfo_abort != 0 )
+	{
+		/* The signal handler is already detached, terminate the same way as without it
+		 */
+#if defined( HAVE_SIGNAL_H )
+		raise(
+		 SIGINT );
+#endif
+		goto on_error;
+	}
+	if( regftools_signal_detach(
+	     &error ) != 1 )
+	{
+		fprintf(
+		 stderr,
+		 "Unable to detach signal handler.\n" );
+
+		goto on_error;
+	}
+	if( result != 1 )
+	{
+		fprintf(
+		 stderr,
+		 "Unable to print %s.\n",
+		 ( option_mode == REGFINFO_MODE_KEY_VALUE_HIERARCHY ) ? "key and value hierarchy" : "file information" );
+
+		goto on_error;
 	}
 	if( info_handle_close_input(
 	     regfinfo_info_handle,

@@ -63,6 +63,19 @@ int regf_test_tools_output_initialize(
 	 "error",
 	 error );
 
+	result = regftools_output_initialize(
+	          _IOFBF,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
 	/* Test error cases
 	 */
 	result = regftools_output_initialize(
