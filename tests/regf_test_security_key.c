@@ -22,6 +22,7 @@
 #include <common.h>
 #include <byte_stream.h>
 #include <file_stream.h>
+#include <memory.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -36,6 +37,7 @@
 
 #include "../libregf/libregf_io_handle.h"
 #include "../libregf/libregf_security_key.h"
+#include "../libregf/libregf_definitions.h"
 
 uint8_t regf_test_security_key_data1[ 180 ] = {
 	0x73, 0x6b, 0x00, 0x00, 0x50, 0x4b, 0x04, 0x00, 0xa8, 0x2c, 0x00, 0x00, 0x55, 0x00, 0x00, 0x00,
@@ -671,6 +673,115 @@ on_error:
 
 #endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
 
+#if defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
+
+/* Tests the libregf_security_key_read_data function with a security descriptor that is too large
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_security_key_read_data_too_large(
+     void )
+{
+	/* Security key, the security descriptor size is set below
+	 */
+	uint8_t data[ 20 ] = {
+		's', 'k', 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+		0, 0, 0, 0 };
+
+	libregf_io_handle_t *io_handle       = NULL;
+	libregf_security_key_t *security_key = NULL;
+	libcerror_error_t *error             = NULL;
+	int result                           = 0;
+
+	result = libregf_security_key_initialize(
+	          &security_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	io_handle->major_version = 1;
+
+	io_handle->minor_version = 5;
+
+	byte_stream_copy_from_uint32_little_endian(
+	 &( data[ 16 ] ),
+	 (uint32_t) MEMORY_MAXIMUM_ALLOCATION_SIZE + 1 );
+
+	/* Test a security descriptor size that exceeds the maximum allocation size, the data size is not read
+	 */
+	result = libregf_security_key_read_data(
+	          security_key,
+	          io_handle,
+	          data,
+	          (size_t) MEMORY_MAXIMUM_ALLOCATION_SIZE + 64,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libregf_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_security_key_free(
+	          &security_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( security_key != NULL )
+	{
+		libregf_security_key_free(
+		 &security_key,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libregf_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -699,6 +810,14 @@ int main(
 	REGF_TEST_RUN(
 	 "libregf_security_key_read_data",
 	 regf_test_security_key_read_data );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
+
+#if defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
+
+	REGF_TEST_RUN(
+	 "libregf_security_key_read_data_too_large",
+	 regf_test_security_key_read_data_too_large );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
 

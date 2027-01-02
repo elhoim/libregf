@@ -30,6 +30,7 @@
 #endif
 
 #include "regf_test_data.h"
+#include "regf_test_function_hooks.h"
 #include "regf_test_libcerror.h"
 #include "regf_test_macros.h"
 #include "regf_test_memory.h"
@@ -1157,6 +1158,625 @@ on_error:
 	return( 0 );
 }
 
+#if defined( HAVE_REGF_TEST_MEMORY )
+
+/* Tests the info_handle print functions with failing memory functions
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_tools_info_handle_failures(
+     void )
+{
+	FILE *bodyfile_stream      = NULL;
+	FILE *notify_stream        = NULL;
+	info_handle_t *info_handle = NULL;
+	libcerror_error_t *error   = NULL;
+	uint8_t *hive_data         = NULL;
+	size_t hive_data_size      = 0;
+	int result                 = 0;
+	int test_number            = 0;
+
+	hive_data = regf_test_data_generate_hive(
+	             &hive_data_size );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "hive_data",
+	 hive_data );
+
+	result = regf_test_data_write_file(
+	          "regf_test_info_failures.dat",
+	          hive_data,
+	          hive_data_size );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	memory_free(
+	 hive_data );
+
+	hive_data = NULL;
+
+	notify_stream = tmpfile();
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "notify_stream",
+	 notify_stream );
+
+	bodyfile_stream = tmpfile();
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "bodyfile_stream",
+	 bodyfile_stream );
+
+	result = info_handle_initialize(
+	          &info_handle,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	info_handle->notify_stream = notify_stream;
+
+	result = info_handle_open_input(
+	          info_handle,
+	          _SYSTEM_STRING( "regf_test_info_failures.dat" ),
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test info_handle_key_value_hierarchy_fprint with malloc failing
+	 */
+	REGF_TEST_ASSERT_EACH_INJECTION(
+	 regf_test_malloc_attempts_before_fail,
+	 test_number,
+	 result,
+	 info_handle_key_value_hierarchy_fprint(
+	  info_handle,
+	  &error ),
+	 notify_stream,
+	 error );
+
+	/* Test info_handle_key_value_hierarchy_fprint with memset failing
+	 */
+	REGF_TEST_ASSERT_EACH_INJECTION(
+	 regf_test_memset_attempts_before_fail,
+	 test_number,
+	 result,
+	 info_handle_key_value_hierarchy_fprint(
+	  info_handle,
+	  &error ),
+	 notify_stream,
+	 error );
+
+#if defined( OPTIMIZATION_DISABLED )
+
+	/* Test info_handle_key_value_hierarchy_fprint with memcpy failing
+	 */
+	REGF_TEST_ASSERT_EACH_INJECTION(
+	 regf_test_memcpy_attempts_before_fail,
+	 test_number,
+	 result,
+	 info_handle_key_value_hierarchy_fprint(
+	  info_handle,
+	  &error ),
+	 notify_stream,
+	 error );
+
+#endif /* defined( OPTIMIZATION_DISABLED ) */
+
+	/* Repeat the tests with output in bodyfile format
+	 */
+	info_handle->bodyfile_stream = bodyfile_stream;
+
+	/* Test info_handle_key_value_hierarchy_fprint with malloc failing
+	 */
+	REGF_TEST_ASSERT_EACH_INJECTION(
+	 regf_test_malloc_attempts_before_fail,
+	 test_number,
+	 result,
+	 info_handle_key_value_hierarchy_fprint(
+	  info_handle,
+	  &error ),
+	 notify_stream,
+	 error );
+
+	/* Test info_handle_key_value_hierarchy_fprint with memset failing
+	 */
+	REGF_TEST_ASSERT_EACH_INJECTION(
+	 regf_test_memset_attempts_before_fail,
+	 test_number,
+	 result,
+	 info_handle_key_value_hierarchy_fprint(
+	  info_handle,
+	  &error ),
+	 notify_stream,
+	 error );
+
+#if defined( OPTIMIZATION_DISABLED )
+
+	/* Test info_handle_key_value_hierarchy_fprint with memcpy failing
+	 */
+	REGF_TEST_ASSERT_EACH_INJECTION(
+	 regf_test_memcpy_attempts_before_fail,
+	 test_number,
+	 result,
+	 info_handle_key_value_hierarchy_fprint(
+	  info_handle,
+	  &error ),
+	 notify_stream,
+	 error );
+
+#endif /* defined( OPTIMIZATION_DISABLED ) */
+
+	info_handle->bodyfile_stream = NULL;
+
+#if defined( REGF_TEST_RWLOCK_HOOKS )
+
+	/* Test the print functions with grabbing and freeing read/write locks failing
+	 */
+	REGF_TEST_ASSERT_EACH_INJECTION(
+	 regf_test_pthread_rwlock_lock_attempts_before_fail,
+	 test_number,
+	 result,
+	 info_handle_key_value_hierarchy_fprint(
+	  info_handle,
+	  &error ),
+	 notify_stream,
+	 error );
+
+	REGF_TEST_ASSERT_EACH_INJECTION(
+	 regf_test_pthread_rwlock_destroy_attempts_before_fail,
+	 test_number,
+	 result,
+	 info_handle_key_value_hierarchy_fprint(
+	  info_handle,
+	  &error ),
+	 notify_stream,
+	 error );
+
+	REGF_TEST_ASSERT_EACH_INJECTION(
+	 regf_test_pthread_rwlock_lock_attempts_before_fail,
+	 test_number,
+	 result,
+	 info_handle_file_fprint(
+	  info_handle,
+	  &error ),
+	 notify_stream,
+	 error );
+
+	/* Repeat the test with output in bodyfile format
+	 */
+	info_handle->bodyfile_stream = bodyfile_stream;
+
+	REGF_TEST_ASSERT_EACH_INJECTION(
+	 regf_test_pthread_rwlock_lock_attempts_before_fail,
+	 test_number,
+	 result,
+	 info_handle_key_value_hierarchy_fprint(
+	  info_handle,
+	  &error ),
+	 notify_stream,
+	 error );
+
+	REGF_TEST_ASSERT_EACH_INJECTION(
+	 regf_test_pthread_rwlock_destroy_attempts_before_fail,
+	 test_number,
+	 result,
+	 info_handle_key_value_hierarchy_fprint(
+	  info_handle,
+	  &error ),
+	 notify_stream,
+	 error );
+
+	info_handle->bodyfile_stream = NULL;
+
+	/* Test info_handle_close_input and info_handle_free with the input file failing
+	 */
+	regf_test_pthread_rwlock_lock_attempts_before_fail = 0;
+
+	result = info_handle_close_input(
+	          info_handle,
+	          &error );
+
+	if( regf_test_pthread_rwlock_lock_attempts_before_fail != -1 )
+	{
+		regf_test_pthread_rwlock_lock_attempts_before_fail = -1;
+	}
+	else
+	{
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		REGF_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+	}
+	libcerror_error_free(
+	 &error );
+
+	regf_test_pthread_rwlock_destroy_attempts_before_fail = 0;
+
+	result = info_handle_free(
+	          &info_handle,
+	          &error );
+
+	if( regf_test_pthread_rwlock_destroy_attempts_before_fail != -1 )
+	{
+		regf_test_pthread_rwlock_destroy_attempts_before_fail = -1;
+	}
+	else
+	{
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		REGF_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+	}
+	libcerror_error_free(
+	 &error );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "info_handle",
+	 info_handle );
+
+#else
+	result = info_handle_close_input(
+	          info_handle,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = info_handle_free(
+	          &info_handle,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+#endif /* defined( REGF_TEST_RWLOCK_HOOKS ) */
+
+	fclose(
+	 bodyfile_stream );
+
+	fclose(
+	 notify_stream );
+
+	remove(
+	 "regf_test_info_failures.dat" );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( info_handle != NULL )
+	{
+		info_handle->bodyfile_stream = NULL;
+
+		info_handle_free(
+		 &info_handle,
+		 NULL );
+	}
+	if( bodyfile_stream != NULL )
+	{
+		fclose(
+		 bodyfile_stream );
+	}
+	if( notify_stream != NULL )
+	{
+		fclose(
+		 notify_stream );
+	}
+	if( hive_data != NULL )
+	{
+		memory_free(
+		 hive_data );
+	}
+	remove(
+	 "regf_test_info_failures.dat" );
+
+	return( 0 );
+}
+
+#endif /* defined( HAVE_REGF_TEST_MEMORY ) */
+
+/* Tests the info_handle_file_fprint function with different file types
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_tools_info_handle_file_types(
+     void )
+{
+	const char *expected_output[ 2 ] = {
+		"File type:\tTransaction log (6)\n",
+		"File type:\tUnknown: 0x00000063\n" };
+	char output[ 512 ];
+	uint8_t file_types[ 2 ]          = { 6, 99 };
+
+	FILE *notify_stream              = NULL;
+	info_handle_t *info_handle       = NULL;
+	libcerror_error_t *error         = NULL;
+	uint8_t *hive_data               = NULL;
+	size_t hive_data_size            = 0;
+	size_t output_size               = 0;
+	int result                       = 0;
+	int test_number                  = 0;
+
+	for( test_number = 0;
+	     test_number < 2;
+	     test_number++ )
+	{
+		hive_data = regf_test_data_generate_hive(
+		             &hive_data_size );
+
+		REGF_TEST_ASSERT_IS_NOT_NULL(
+		 "hive_data",
+		 hive_data );
+
+		/* Change the file type and update the XOR-32 checksum
+		 */
+		hive_data[ 28 ]  = file_types[ test_number ];
+		hive_data[ 508 ] ^= file_types[ test_number ];
+		result = regf_test_data_write_file(
+		          "regf_test_info_type.dat",
+		          hive_data,
+		          4096 );
+
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		memory_free(
+		 hive_data );
+
+		hive_data = NULL;
+
+		notify_stream = tmpfile();
+
+		REGF_TEST_ASSERT_IS_NOT_NULL(
+		 "notify_stream",
+		 notify_stream );
+
+		result = info_handle_initialize(
+		          &info_handle,
+		          &error );
+
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		info_handle->notify_stream = notify_stream;
+
+		result = info_handle_open_input(
+		          info_handle,
+		          _SYSTEM_STRING( "regf_test_info_type.dat" ),
+		          &error );
+
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		result = info_handle_file_fprint(
+		          info_handle,
+		          &error );
+
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		rewind(
+		 notify_stream );
+
+		output_size = fread(
+		               output,
+		               1,
+		               511,
+		               notify_stream );
+
+		output[ output_size ] = 0;
+
+		REGF_TEST_ASSERT_IS_NOT_NULL(
+		 "expected_output",
+		 strstr(
+		  output,
+		  expected_output[ test_number ] ) );
+
+		result = info_handle_close_input(
+		          info_handle,
+		          &error );
+
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 0 );
+
+		result = info_handle_free(
+		          &info_handle,
+		          &error );
+
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 1 );
+
+		fclose(
+		 notify_stream );
+
+		notify_stream = NULL;
+	}
+	remove(
+	 "regf_test_info_type.dat" );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( info_handle != NULL )
+	{
+		info_handle_free(
+		 &info_handle,
+		 NULL );
+	}
+	if( notify_stream != NULL )
+	{
+		fclose(
+		 notify_stream );
+	}
+	if( hive_data != NULL )
+	{
+		memory_free(
+		 hive_data );
+	}
+	remove(
+	 "regf_test_info_type.dat" );
+
+	return( 0 );
+}
+
+#if !defined( WINAPI )
+
+/* Tests the info_handle functions with invalid strings and a bodyfile that is already set
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_tools_info_handle_invalid_values(
+     void )
+{
+	info_handle_t *info_handle = NULL;
+	libcerror_error_t *error   = NULL;
+	int result                 = 0;
+
+	result = info_handle_initialize(
+	          &info_handle,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = info_handle_name_value_fprint(
+	          info_handle,
+	          "\xff",
+	          1,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = info_handle_bodyfile_name_value_fprint(
+	          info_handle,
+	          "\xff",
+	          1,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = info_handle_set_bodyfile(
+	          info_handle,
+	          "regf_test_info_bodyfile.txt",
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = info_handle_set_bodyfile(
+	          info_handle,
+	          "regf_test_info_bodyfile.txt",
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = info_handle_free(
+	          &info_handle,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	remove(
+	 "regf_test_info_bodyfile.txt" );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( info_handle != NULL )
+	{
+		info_handle_free(
+		 &info_handle,
+		 NULL );
+	}
+	remove(
+	 "regf_test_info_bodyfile.txt" );
+
+	return( 0 );
+}
+
+#endif /* !defined( WINAPI ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -1187,6 +1807,26 @@ int main(
 	REGF_TEST_RUN(
 	 "info_handle_with_input",
 	 regf_test_tools_info_handle_with_input );
+
+#if defined( HAVE_REGF_TEST_MEMORY )
+
+	REGF_TEST_RUN(
+	 "info_handle_failures",
+	 regf_test_tools_info_handle_failures );
+
+#endif /* defined( HAVE_REGF_TEST_MEMORY ) */
+
+	REGF_TEST_RUN(
+	 "info_handle_file_types",
+	 regf_test_tools_info_handle_file_types );
+
+#if !defined( WINAPI )
+
+	REGF_TEST_RUN(
+	 "info_handle_invalid_values",
+	 regf_test_tools_info_handle_invalid_values );
+
+#endif /* !defined( WINAPI ) */
 
 	return( EXIT_SUCCESS );
 

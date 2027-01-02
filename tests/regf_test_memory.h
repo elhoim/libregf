@@ -59,6 +59,74 @@ extern int regf_test_memset_attempts_before_fail;
 
 extern int regf_test_realloc_attempts_before_fail;
 
+/* Fails every hooked call that the call makes, one at a time, until the call succeeds
+ * The hooks have no effect in some environments, e.g. when run with valgrind
+ * Checks that every failure is reported and that no object is returned
+ */
+#define REGF_TEST_ASSERT_EACH_FAILURE( attempts_before_fail, test_number, result, call, object, error ) \
+	for( test_number = 0; \
+	     test_number < 1024; \
+	     test_number++ ) \
+	{ \
+		attempts_before_fail = test_number; \
+		result = call; \
+		if( attempts_before_fail != -1 ) \
+		{ \
+			attempts_before_fail = -1; \
+			break; \
+		} \
+		REGF_TEST_ASSERT_EQUAL_INT( \
+		 "result", \
+		 result, \
+		 -1 ); \
+		REGF_TEST_ASSERT_IS_NULL( \
+		 "object", \
+		 object ); \
+		REGF_TEST_ASSERT_IS_NOT_NULL( \
+		 "error", \
+		 error ); \
+		libcerror_error_free( \
+		 &error ); \
+	} \
+	REGF_TEST_ASSERT_EQUAL_INT( \
+	 "result", \
+	 result, \
+	 1 );
+
+/* Makes every hooked call fail, one at a time, until the call makes no more hooked calls
+ * The tool either reports the failure or continues without the item that failed
+ */
+#define REGF_TEST_ASSERT_EACH_INJECTION( attempts_before_fail, test_number, result, call, stream, error ) \
+	for( test_number = 0; \
+	     test_number < 65536; \
+	     test_number++ ) \
+	{ \
+		rewind( stream ); \
+		attempts_before_fail = test_number; \
+		result = call; \
+		if( attempts_before_fail != -1 ) \
+		{ \
+			attempts_before_fail = -1; \
+			break; \
+		} \
+		if( result != 1 ) \
+		{ \
+			REGF_TEST_ASSERT_EQUAL_INT( \
+			 "result", \
+			 result, \
+			 -1 ); \
+			REGF_TEST_ASSERT_IS_NOT_NULL( \
+			 "error", \
+			 error ); \
+		} \
+		libcerror_error_free( \
+		 &error ); \
+	} \
+	REGF_TEST_ASSERT_EQUAL_INT( \
+	 "result", \
+	 result, \
+	 1 );
+
 #endif /* defined( HAVE_REGF_TEST_MEMORY ) */
 
 #if defined( __cplusplus )

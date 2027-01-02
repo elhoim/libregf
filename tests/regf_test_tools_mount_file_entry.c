@@ -32,6 +32,7 @@
 #include "regf_test_data.h"
 #include "regf_test_functions.h"
 #include "regf_test_libbfio.h"
+#include "regf_test_function_hooks.h"
 #include "regf_test_libcerror.h"
 #include "regf_test_libregf.h"
 #include "regf_test_macros.h"
@@ -1320,6 +1321,901 @@ on_error:
 	return( 0 );
 }
 
+#if defined( REGF_TEST_RWLOCK_HOOKS ) && defined( HAVE_REGF_TEST_MEMORY )
+
+/* Tests the mount_file_entry functions with failing locks and invalid values
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_tools_mount_file_entry_failures(
+     void )
+{
+	uint8_t buffer[ 64 ];
+	system_character_t name_buffer[ 16 ];
+
+	libbfio_handle_t *file_io_handle = NULL;
+	libregf_file_t *regf_file        = NULL;
+	libregf_key_t *root_key          = NULL;
+	mount_file_system_t *file_system = NULL;
+	uint8_t *hive_data               = NULL;
+	size_t hive_data_size            = 0;
+	int test_number                  = 0;
+	libregf_key_t *key               = NULL;
+	libregf_value_t *value           = NULL;
+	mount_file_entry_t *entry        = NULL;
+	mount_file_entry_t *parent_entry = NULL;
+	mount_file_entry_t *sub_entry    = NULL;
+	system_character_t *name         = NULL;
+	void *no_object                  = NULL;
+	size64_t size                    = 0;
+	uint64_t timestamp               = 0;
+	int number_of_sub_entries        = 0;
+	libcerror_error_t *error         = NULL;
+	int result                       = 0;
+
+	hive_data = regf_test_data_generate_hive(
+	             &hive_data_size );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "hive_data",
+	 hive_data );
+
+	result = regf_test_open_file_io_handle(
+	          &file_io_handle,
+	          hive_data,
+	          hive_data_size,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_file_initialize(
+	          &regf_file,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_file_open_file_io_handle(
+	          regf_file,
+	          file_io_handle,
+	          LIBREGF_OPEN_READ,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_system_initialize(
+	          &file_system,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_system_set_file(
+	          file_system,
+	          regf_file,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_file_get_root_key(
+	          regf_file,
+	          &root_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test mount_file_entry_free with freeing the key or value failing
+	 */
+	result = libregf_key_get_sub_key_by_utf8_name(
+	          root_key,
+	          (uint8_t *) "Software",
+	          8,
+	          &key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_entry_initialize(
+	          &entry,
+	          file_system,
+	          "name",
+	          4,
+	          MOUNT_FILE_ENTRY_TYPE_KEY,
+	          key,
+	          NULL,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	key = NULL;
+
+	regf_test_pthread_rwlock_destroy_attempts_before_fail = 0;
+
+	result = mount_file_entry_free(
+	          &entry,
+	          &error );
+
+	if( regf_test_pthread_rwlock_destroy_attempts_before_fail != -1 )
+	{
+		regf_test_pthread_rwlock_destroy_attempts_before_fail = -1;
+	}
+	else
+	{
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		REGF_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+	}
+	libcerror_error_free(
+	 &error );
+
+	result = libregf_key_get_value_by_utf8_name(
+	          root_key,
+	          (uint8_t *) "StrVal",
+	          6,
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_entry_initialize(
+	          &entry,
+	          file_system,
+	          "name",
+	          4,
+	          MOUNT_FILE_ENTRY_TYPE_VALUE,
+	          NULL,
+	          value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	value = NULL;
+
+	regf_test_pthread_rwlock_destroy_attempts_before_fail = 0;
+
+	result = mount_file_entry_free(
+	          &entry,
+	          &error );
+
+	if( regf_test_pthread_rwlock_destroy_attempts_before_fail != -1 )
+	{
+		regf_test_pthread_rwlock_destroy_attempts_before_fail = -1;
+	}
+	else
+	{
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		REGF_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+	}
+	libcerror_error_free(
+	 &error );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "entry",
+	 entry );
+
+	/* Test a key entry with failing locks
+	 */
+	result = libregf_key_get_sub_key_by_utf8_name(
+	          root_key,
+	          (uint8_t *) "Software",
+	          8,
+	          &key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_entry_initialize(
+	          &entry,
+	          file_system,
+	          "name",
+	          4,
+	          MOUNT_FILE_ENTRY_TYPE_KEY,
+	          key,
+	          NULL,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	key = NULL;
+
+	parent_entry = (mount_file_entry_t *) 0x12345678UL;
+
+	result = mount_file_entry_get_parent_file_entry(
+	          entry,
+	          &parent_entry,
+	          &error );
+
+	parent_entry = NULL;
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	sub_entry = (mount_file_entry_t *) 0x12345678UL;
+
+	result = mount_file_entry_get_sub_file_entry_by_index(
+	          entry,
+	          0,
+	          &sub_entry,
+	          &error );
+
+	sub_entry = NULL;
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	REGF_TEST_ASSERT_EACH_FAILURE(
+	 regf_test_pthread_rwlock_lock_attempts_before_fail,
+	 test_number,
+	 result,
+	 mount_file_entry_get_modification_time(
+	  entry,
+	  &timestamp,
+	  &error ),
+	 no_object,
+	 error );
+
+	REGF_TEST_ASSERT_EACH_FAILURE(
+	 regf_test_pthread_rwlock_lock_attempts_before_fail,
+	 test_number,
+	 result,
+	 mount_file_entry_get_number_of_sub_file_entries(
+	  entry,
+	  &number_of_sub_entries,
+	  &error ),
+	 no_object,
+	 error );
+
+	REGF_TEST_ASSERT_EACH_FAILURE(
+	 regf_test_pthread_rwlock_lock_attempts_before_fail,
+	 test_number,
+	 result,
+	 mount_file_entry_get_sub_file_entry_by_index(
+	  entry,
+	  0,
+	  &sub_entry,
+	  &error ),
+	 sub_entry,
+	 error );
+
+	result = mount_file_entry_free(
+	          &sub_entry,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* An index out of bounds makes the function retrieve the number of sub keys, values and class name size
+	 */
+	for( test_number = 0;
+	     test_number < 1024;
+	     test_number++ )
+	{
+		regf_test_pthread_rwlock_lock_attempts_before_fail = test_number;
+
+		result = mount_file_entry_get_sub_file_entry_by_index(
+		          entry,
+		          99,
+		          &sub_entry,
+		          &error );
+
+		if( regf_test_pthread_rwlock_lock_attempts_before_fail != -1 )
+		{
+			regf_test_pthread_rwlock_lock_attempts_before_fail = -1;
+
+			break;
+		}
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		REGF_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	libcerror_error_free(
+	 &error );
+
+	result = mount_file_entry_free(
+	          &entry,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test a values entry with failing locks
+	 */
+	result = libregf_key_get_sub_key_by_utf8_name(
+	          root_key,
+	          (uint8_t *) "Software",
+	          8,
+	          &key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_entry_initialize(
+	          &entry,
+	          file_system,
+	          "name",
+	          4,
+	          MOUNT_FILE_ENTRY_TYPE_VALUES,
+	          key,
+	          NULL,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	key = NULL;
+
+	REGF_TEST_ASSERT_EACH_FAILURE(
+	 regf_test_pthread_rwlock_lock_attempts_before_fail,
+	 test_number,
+	 result,
+	 mount_file_entry_get_sub_file_entry_by_index(
+	  entry,
+	  0,
+	  &sub_entry,
+	  &error ),
+	 sub_entry,
+	 error );
+
+	result = mount_file_entry_free(
+	          &sub_entry,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_entry_free(
+	          &entry,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test a class name entry with invalid arguments and failing functions
+	 */
+	result = mount_file_entry_initialize(
+	          &entry,
+	          file_system,
+	          "name",
+	          4,
+	          MOUNT_FILE_ENTRY_TYPE_CLASS_NAME,
+	          root_key,
+	          NULL,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_entry_get_sub_file_entry_by_index(
+	          entry,
+	          0,
+	          &sub_entry,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = mount_file_entry_read_buffer_at_offset(
+	          entry,
+	          buffer,
+	          (size_t) SSIZE_MAX + 1,
+	          0,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	REGF_TEST_ASSERT_EACH_FAILURE(
+	 regf_test_pthread_rwlock_lock_attempts_before_fail,
+	 test_number,
+	 result,
+	 mount_file_entry_get_size(
+	  entry,
+	  &size,
+	  &error ),
+	 no_object,
+	 error );
+
+	entry->value_data_size = 0;
+
+	for( test_number = 0;
+	     test_number < 1024;
+	     test_number++ )
+	{
+		regf_test_pthread_rwlock_lock_attempts_before_fail = test_number;
+
+		result = mount_file_entry_read_buffer_at_offset(
+		          entry,
+		          buffer,
+		          64,
+		          0,
+		          &error );
+
+		if( regf_test_pthread_rwlock_lock_attempts_before_fail != -1 )
+		{
+			regf_test_pthread_rwlock_lock_attempts_before_fail = -1;
+
+			break;
+		}
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		REGF_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 18 );
+
+#if defined( OPTIMIZATION_DISABLED )
+
+	regf_test_memcpy_attempts_before_fail = 0;
+
+	result = mount_file_entry_read_buffer_at_offset(
+	          entry,
+	          buffer,
+	          64,
+	          0,
+	          &error );
+
+	if( regf_test_memcpy_attempts_before_fail != -1 )
+	{
+		regf_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		REGF_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+	}
+	libcerror_error_free(
+	 &error );
+
+#endif /* defined( OPTIMIZATION_DISABLED ) */
+
+	memory_free(
+	 entry->value_data );
+
+	entry->value_data = NULL;
+
+	entry->value_data_size = (size_t) SSIZE_MAX + 1;
+
+	result = mount_file_entry_read_buffer_at_offset(
+	          entry,
+	          buffer,
+	          64,
+	          0,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	entry->value_data_size = 0;
+
+	name = entry->name;
+
+	entry->name = NULL;
+
+	entry->name_size = 4;
+
+	result = mount_file_entry_get_name(
+	          entry,
+	          name_buffer,
+	          16,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = mount_file_entry_get_name(
+	          entry,
+	          name_buffer,
+	          (size_t) SSIZE_MAX + 1,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	entry->name = name;
+
+	name = NULL;
+
+	entry->name_size = (size_t) SSIZE_MAX + 1;
+
+	result = mount_file_entry_get_name(
+	          entry,
+	          name_buffer,
+	          16,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	entry->name_size = 5;
+
+	result = mount_file_entry_free(
+	          &entry,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test a value entry with failing locks
+	 */
+	result = libregf_key_get_value_by_utf8_name(
+	          root_key,
+	          (uint8_t *) "StrVal",
+	          6,
+	          &value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_entry_initialize(
+	          &entry,
+	          file_system,
+	          "name",
+	          4,
+	          MOUNT_FILE_ENTRY_TYPE_VALUE,
+	          NULL,
+	          value,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	value = NULL;
+
+	REGF_TEST_ASSERT_EACH_FAILURE(
+	 regf_test_pthread_rwlock_lock_attempts_before_fail,
+	 test_number,
+	 result,
+	 mount_file_entry_get_size(
+	  entry,
+	  &size,
+	  &error ),
+	 no_object,
+	 error );
+
+	entry->file_system = NULL;
+
+	result = mount_file_entry_get_modification_time(
+	          entry,
+	          &timestamp,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	entry->file_system = file_system;
+
+	entry->value_data_size = 0;
+
+	for( test_number = 0;
+	     test_number < 1024;
+	     test_number++ )
+	{
+		regf_test_pthread_rwlock_lock_attempts_before_fail = test_number;
+
+		result = mount_file_entry_read_buffer_at_offset(
+		          entry,
+		          buffer,
+		          64,
+		          0,
+		          &error );
+
+		if( regf_test_pthread_rwlock_lock_attempts_before_fail != -1 )
+		{
+			regf_test_pthread_rwlock_lock_attempts_before_fail = -1;
+
+			break;
+		}
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		REGF_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 12 );
+
+	result = mount_file_entry_free(
+	          &entry,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_key_free(
+	          &root_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = mount_file_system_free(
+	          &file_system,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_file_free(
+	          &regf_file,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = regf_test_close_file_io_handle(
+	          &file_io_handle,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	memory_free(
+	 hive_data );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( name != NULL )
+	{
+		entry->name = name;
+	}
+	if( sub_entry != NULL )
+	{
+		mount_file_entry_free(
+		 &sub_entry,
+		 NULL );
+	}
+	if( entry != NULL )
+	{
+		mount_file_entry_free(
+		 &entry,
+		 NULL );
+	}
+	if( key != NULL )
+	{
+		libregf_key_free(
+		 &key,
+		 NULL );
+	}
+	if( value != NULL )
+	{
+		libregf_value_free(
+		 &value,
+		 NULL );
+	}
+	if( root_key != NULL )
+	{
+		libregf_key_free(
+		 &root_key,
+		 NULL );
+	}
+	if( file_system != NULL )
+	{
+		mount_file_system_free(
+		 &file_system,
+		 NULL );
+	}
+	if( regf_file != NULL )
+	{
+		libregf_file_free(
+		 &regf_file,
+		 NULL );
+	}
+	if( file_io_handle != NULL )
+	{
+		libbfio_handle_free(
+		 &file_io_handle,
+		 NULL );
+	}
+	if( hive_data != NULL )
+	{
+		memory_free(
+		 hive_data );
+	}
+	return( 0 );
+}
+
+#endif /* defined( REGF_TEST_RWLOCK_HOOKS ) && defined( HAVE_REGF_TEST_MEMORY ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -1342,6 +2238,14 @@ int main(
 	REGF_TEST_RUN(
 	 "mount_file_entry_operations",
 	 regf_test_tools_mount_file_entry_operations );
+
+#if defined( REGF_TEST_RWLOCK_HOOKS ) && defined( HAVE_REGF_TEST_MEMORY )
+
+	REGF_TEST_RUN(
+	 "mount_file_entry_failures",
+	 regf_test_tools_mount_file_entry_failures );
+
+#endif /* defined( REGF_TEST_RWLOCK_HOOKS ) && defined( HAVE_REGF_TEST_MEMORY ) */
 
 	return( EXIT_SUCCESS );
 

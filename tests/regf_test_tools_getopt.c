@@ -470,6 +470,153 @@ on_error:
 	return( 0 );
 }
 
+#if !defined( WINAPI )
+
+/* Tests the regftools_getopt_usage_fprint function with a usage line that is wrapped
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_tools_getopt_usage_fprint_wrapped(
+     void )
+{
+	regftools_option_t options[ 5 ] = {
+		{ 'a', "first_argument_with_a_long_name", "first" },
+		{ 'b', "second_argument_with_a_long_name", "second" },
+		{ 'c', NULL, "third" },
+		{ 'd', NULL, "fourth" },
+		{ 0, "source", "the source" } };
+	char buffer[ 1024 ];
+
+	FILE *file_stream = NULL;
+	size_t read_count = 0;
+
+	file_stream = tmpfile();
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "file_stream",
+	 file_stream );
+
+	/* Test wrapped print with a line length or start line index that leaves no room
+	 */
+	regftools_getopt_wrapped_fprint(
+	 file_stream,
+	 0,
+	 0,
+	 "",
+	 "text",
+	 4 );
+
+	regftools_getopt_wrapped_fprint(
+	 file_stream,
+	 8,
+	 8,
+	 "",
+	 "text",
+	 4 );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "position",
+	 (int) ftell( file_stream ),
+	 0 );
+
+	/* Test that the start line index reduces the length of the printed lines
+	 */
+	regftools_getopt_wrapped_fprint(
+	 file_stream,
+	 12,
+	 4,
+	 "",
+	 "one two three",
+	 13 );
+
+	/* Test that options that do not fit on the usage line are printed on the next line
+	 */
+	regftools_getopt_usage_fprint(
+	 file_stream,
+	 "regftest",
+	 NULL,
+	 options,
+	 5 );
+
+	rewind(
+	 file_stream );
+
+	read_count = fread( buffer, 1, 1023, file_stream );
+
+	buffer[ read_count ] = 0;
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "wrapped_text",
+	 strstr(
+	  buffer,
+	  "one two \n    three\n" ) );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "first_option",
+	 strstr(
+	  buffer,
+	  "Usage: regftest [ -a first_argument_with_a_long_name ]\n" ) );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "second_option",
+	 strstr(
+	  buffer,
+	  "\n                [ -b second_argument_with_a_long_name ]\n" ) );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "options_without_argument",
+	 strstr(
+	  buffer,
+	  "\n                [ -cd ] source\n" ) );
+
+	fclose(
+	 file_stream );
+
+	return( 1 );
+
+on_error:
+	if( file_stream != NULL )
+	{
+		fclose(
+		 file_stream );
+	}
+	return( 0 );
+}
+
+#endif /* !defined( WINAPI ) */
+
+#if !defined( WINAPI )
+
+/* Tests the regftools_getopt_get_options_string function with no room for the argument marker
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_tools_getopt_get_options_string_too_small(
+     void )
+{
+	system_character_t options_string[ 1 ];
+
+	regftools_option_t options[ 1 ] = {
+		{ 'c', "codepage", "codepage" } };
+	int result = 0;
+
+	result = regftools_getopt_get_options_string(
+	          options,
+	          1,
+	          options_string,
+	          1 );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	return( 1 );
+
+on_error:
+	return( 0 );
+}
+
+#endif /* !defined( WINAPI ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -496,6 +643,22 @@ int main(
 	REGF_TEST_RUN(
 	 "regftools_getopt_usage_fprint",
 	 regf_test_tools_getopt_usage_fprint );
+
+#if !defined( WINAPI )
+
+	REGF_TEST_RUN(
+	 "regftools_getopt_usage_fprint_wrapped",
+	 regf_test_tools_getopt_usage_fprint_wrapped );
+
+#endif /* !defined( WINAPI ) */
+
+#if !defined( WINAPI )
+
+	REGF_TEST_RUN(
+	 "regftools_getopt_get_options_string_too_small",
+	 regf_test_tools_getopt_get_options_string_too_small );
+
+#endif /* !defined( WINAPI ) */
 
 	return( EXIT_SUCCESS );
 

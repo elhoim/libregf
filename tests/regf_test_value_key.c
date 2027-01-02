@@ -37,6 +37,7 @@
 
 #include "../libregf/libregf_io_handle.h"
 #include "../libregf/libregf_value_key.h"
+#include "../libregf/libregf_definitions.h"
 
 /* Value key with name and data stored outside key
  */
@@ -1888,6 +1889,701 @@ on_error:
 
 #endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
 
+#if defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
+
+/* Tests the libregf_value_key functions with invalid and missing values
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_value_key_invalid_values(
+     void )
+{
+	uint16_t utf16_name[ 2 ]             = { 'A', 0 };
+	uint8_t name[ 8 ];
+	uint8_t odd_name[ 2 ]                = { 'A', 0 };
+	uint8_t utf8_name[ 2 ]               = "A";
+
+	libregf_value_key_t *clone_value_key = NULL;
+	libregf_value_key_t *value_key       = NULL;
+	size_t size                          = 0;
+	libcerror_error_t *error             = NULL;
+	int result                           = 0;
+
+	result = libregf_value_key_initialize(
+	          &value_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_value_key_get_utf8_name_size(
+	          value_key,
+	          NULL,
+	          LIBREGF_CODEPAGE_WINDOWS_1252,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libregf_value_key_get_utf16_name_size(
+	          value_key,
+	          NULL,
+	          LIBREGF_CODEPAGE_WINDOWS_1252,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libregf_value_key_get_utf16_name_size(
+	          value_key,
+	          &size,
+	          LIBREGF_CODEPAGE_WINDOWS_1252,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EQUAL_SIZE(
+	 "size",
+	 size,
+	 (size_t) 0 );
+
+	result = libregf_value_key_get_utf8_name(
+	          value_key,
+	          name,
+	          8,
+	          LIBREGF_CODEPAGE_WINDOWS_1252,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libregf_value_key_get_utf16_name(
+	          value_key,
+	          utf16_name,
+	          2,
+	          LIBREGF_CODEPAGE_WINDOWS_1252,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test compare with an UTF-16 little-endian name that is cut off
+	 */
+	value_key->name = odd_name;
+
+	value_key->name_size = 1;
+
+	result = libregf_value_key_compare_name_with_utf8_string(
+	          value_key,
+	          0,
+	          utf8_name,
+	          1,
+	          LIBREGF_CODEPAGE_WINDOWS_1252,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libregf_value_key_compare_name_with_utf16_string(
+	          value_key,
+	          0,
+	          utf16_name,
+	          1,
+	          LIBREGF_CODEPAGE_WINDOWS_1252,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test clone with a name size of 0
+	 */
+	value_key->name_size = 0;
+
+	result = libregf_value_key_clone(
+	          &clone_value_key,
+	          value_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	value_key->name = NULL;
+
+	/* Test clone with a data size of 0
+	 */
+	value_key->data = odd_name;
+
+	result = libregf_value_key_clone(
+	          &clone_value_key,
+	          value_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	value_key->data = NULL;
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "clone_value_key",
+	 clone_value_key );
+
+	result = libregf_value_key_free(
+	          &value_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( clone_value_key != NULL )
+	{
+		libregf_value_key_free(
+		 &clone_value_key,
+		 NULL );
+	}
+	if( value_key != NULL )
+	{
+		value_key->data = NULL;
+		value_key->name = NULL;
+
+		libregf_value_key_free(
+		 &value_key,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
+
+#if defined( HAVE_REGF_TEST_MEMORY ) && defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
+
+/* Tests the libregf_value_key functions with failing memory functions
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_value_key_memory_errors(
+     void )
+{
+	/* Value key with data of 4 bytes stored in the key and an ASCII name
+	 */
+	uint8_t value_key_data[ 24 ]         = {
+		'v', 'k', 2, 0, 4, 0, 0, 0x80, 'a', 'b', 'c', 'd', 3, 0, 0, 0,
+		1, 0, 0, 0, 'N', 'm', 0, 0 };
+#if defined( OPTIMIZATION_DISABLED )
+	uint8_t name[ 8 ];
+#endif /* defined( OPTIMIZATION_DISABLED ) */
+
+	libregf_io_handle_t *io_handle       = NULL;
+	libregf_value_key_t *clone_value_key = NULL;
+	libregf_value_key_t *value_key       = NULL;
+	int test_number                      = 0;
+	libcerror_error_t *error             = NULL;
+	int result                           = 0;
+
+	/* Initialize a value key with the name "Nm" and the data "abcd"
+	 */
+	result = libregf_value_key_initialize(
+	          &value_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_io_handle_initialize(
+	          &io_handle,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	io_handle->major_version = 1;
+
+	io_handle->minor_version = 5;
+
+	result = libregf_value_key_read_data(
+	          value_key,
+	          io_handle,
+	          value_key_data,
+	          24,
+	          0,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test clone and get name with malloc, memset and memcpy failing
+	 */
+	REGF_TEST_ASSERT_EACH_FAILURE(
+	 regf_test_malloc_attempts_before_fail,
+	 test_number,
+	 result,
+	 libregf_value_key_clone(
+	  &clone_value_key,
+	  value_key,
+	  &error ),
+	 clone_value_key,
+	 error );
+
+	result = libregf_value_key_free(
+	          &clone_value_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_EACH_FAILURE(
+	 regf_test_memset_attempts_before_fail,
+	 test_number,
+	 result,
+	 libregf_value_key_clone(
+	  &clone_value_key,
+	  value_key,
+	  &error ),
+	 clone_value_key,
+	 error );
+
+	result = libregf_value_key_free(
+	          &clone_value_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+#if defined( OPTIMIZATION_DISABLED )
+
+	REGF_TEST_ASSERT_EACH_FAILURE(
+	 regf_test_memcpy_attempts_before_fail,
+	 test_number,
+	 result,
+	 libregf_value_key_clone(
+	  &clone_value_key,
+	  value_key,
+	  &error ),
+	 clone_value_key,
+	 error );
+
+	result = libregf_value_key_free(
+	          &clone_value_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+#endif /* defined( OPTIMIZATION_DISABLED ) */
+
+#if defined( OPTIMIZATION_DISABLED )
+
+	regf_test_memcpy_attempts_before_fail = 0;
+
+	result = libregf_value_key_get_name(
+	          value_key,
+	          name,
+	          8,
+	          &error );
+
+	if( regf_test_memcpy_attempts_before_fail != -1 )
+	{
+		regf_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		REGF_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+
+#endif /* defined( OPTIMIZATION_DISABLED ) */
+
+	result = libregf_value_key_free(
+	          &value_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test read data with malloc and memcpy failing
+	 */
+	result = libregf_value_key_initialize(
+	          &value_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	regf_test_malloc_attempts_before_fail = 0;
+
+	result = libregf_value_key_read_data(
+	          value_key,
+	          io_handle,
+	          value_key_data,
+	          24,
+	          0,
+	          &error );
+
+	if( regf_test_malloc_attempts_before_fail != -1 )
+	{
+		regf_test_malloc_attempts_before_fail = -1;
+	}
+	else
+	{
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		REGF_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+	result = libregf_value_key_free(
+	          &value_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_value_key_initialize(
+	          &value_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+#if defined( OPTIMIZATION_DISABLED )
+
+	regf_test_memcpy_attempts_before_fail = 0;
+
+	result = libregf_value_key_read_data(
+	          value_key,
+	          io_handle,
+	          value_key_data,
+	          24,
+	          0,
+	          &error );
+
+	if( regf_test_memcpy_attempts_before_fail != -1 )
+	{
+		regf_test_memcpy_attempts_before_fail = -1;
+	}
+	else
+	{
+		REGF_TEST_ASSERT_EQUAL_INT(
+		 "result",
+		 result,
+		 -1 );
+
+		REGF_TEST_ASSERT_IS_NOT_NULL(
+		 "error",
+		 error );
+
+		libcerror_error_free(
+		 &error );
+	}
+
+#endif /* defined( OPTIMIZATION_DISABLED ) */
+
+	result = libregf_value_key_free(
+	          &value_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_io_handle_free(
+	          &io_handle,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( clone_value_key != NULL )
+	{
+		libregf_value_key_free(
+		 &clone_value_key,
+		 NULL );
+	}
+	if( value_key != NULL )
+	{
+		libregf_value_key_free(
+		 &value_key,
+		 NULL );
+	}
+	if( io_handle != NULL )
+	{
+		libregf_io_handle_free(
+		 &io_handle,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( HAVE_REGF_TEST_MEMORY ) && defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
+
+#if defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
+
+/* Tests the libregf_value_key compare functions with shorter and invalid strings
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_value_key_compare_invalid_strings(
+     void )
+{
+	uint16_t invalid_utf16_name[ 1 ] = { 0xdc00 };
+	uint16_t utf16_name[ 1 ]         = { 'A' };
+	uint8_t invalid_utf8_name[ 1 ]   = { 0xff };
+	uint8_t utf8_name[ 1 ]           = { 'A' };
+
+	libregf_value_key_t *value_key = NULL;
+	libcerror_error_t *error       = NULL;
+	int result                     = 0;
+
+	result = libregf_value_key_initialize(
+	          &value_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	value_key->name = (uint8_t *) memory_allocate( 2 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "name",
+	 value_key->name );
+
+	value_key->name[ 0 ] = 'A';
+
+	value_key->name[ 1 ] = 'B';
+
+	value_key->name_size = 2;
+
+	value_key->flags = LIBREGF_VALUE_KEY_FLAG_NAME_IS_ASCII;
+
+	/* Test compare with a string that is shorter than the name
+	 */
+	result = libregf_value_key_compare_name_with_utf8_string(
+	          value_key,
+	          0,
+	          utf8_name,
+	          1,
+	          LIBREGF_CODEPAGE_WINDOWS_1252,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	result = libregf_value_key_compare_name_with_utf16_string(
+	          value_key,
+	          0,
+	          utf16_name,
+	          1,
+	          LIBREGF_CODEPAGE_WINDOWS_1252,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	/* Test compare with a string that is not valid UTF-8 or UTF-16
+	 */
+	result = libregf_value_key_compare_name_with_utf8_string(
+	          value_key,
+	          0,
+	          invalid_utf8_name,
+	          1,
+	          LIBREGF_CODEPAGE_WINDOWS_1252,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libregf_value_key_compare_name_with_utf16_string(
+	          value_key,
+	          0,
+	          invalid_utf16_name,
+	          1,
+	          LIBREGF_CODEPAGE_WINDOWS_1252,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = libregf_value_key_free(
+	          &value_key,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( value_key != NULL )
+	{
+		libregf_value_key_free(
+		 &value_key,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -2073,6 +2769,30 @@ int main(
 	 error );
 
 #endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
+
+#endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
+
+#if defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
+
+	REGF_TEST_RUN(
+	 "libregf_value_key_invalid_values",
+	 regf_test_value_key_invalid_values );
+
+#endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
+
+#if defined( HAVE_REGF_TEST_MEMORY ) && defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
+
+	REGF_TEST_RUN(
+	 "libregf_value_key_memory_errors",
+	 regf_test_value_key_memory_errors );
+
+#endif /* defined( HAVE_REGF_TEST_MEMORY ) && defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
+
+#if defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
+
+	REGF_TEST_RUN(
+	 "libregf_value_key_compare_invalid_strings",
+	 regf_test_value_key_compare_invalid_strings );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
 

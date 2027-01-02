@@ -1243,6 +1243,192 @@ on_error:
 	return( 0 );
 }
 
+#if !defined( WINAPI )
+
+/* Tests the mount_path_string copy functions with invalid strings and lengths
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_tools_mount_path_string_invalid_strings(
+     void )
+{
+	system_character_t invalid_path[ 3 ] = { LIBCPATH_SEPARATOR, (system_character_t) 0xff, 0 };
+	system_character_t *path             = NULL;
+	size_t path_size                     = 0;
+	libcerror_error_t *error             = NULL;
+	int result                           = 0;
+
+	/* Test invalid UTF-8 sequences and a relative path
+	 */
+	result = mount_path_string_copy_from_key_path(
+	          &path,
+	          &path_size,
+	          "\\\xff",
+	          2,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = mount_path_string_copy_to_key_path(
+	          invalid_path,
+	          2,
+	          &path,
+	          &path_size,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	result = mount_path_string_copy_to_key_path(
+	          "a",
+	          1,
+	          &path,
+	          &path_size,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	/* Test lengths that exceed the maximum
+	 */
+	result = mount_path_string_copy_from_key_path(
+	          &path,
+	          &path_size,
+	          "a",
+	          (size_t) SSIZE_MAX - 1,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "path",
+	 path );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( path != NULL )
+	{
+		memory_free(
+		 path );
+	}
+	return( 0 );
+}
+
+#endif /* !defined( WINAPI ) */
+
+/* Tests the mount_path_string_copy_from_key_path function with an undefined Unicode character
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_tools_mount_path_string_undefined_character(
+     void )
+{
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+	system_character_t key_path[ 2 ]       = { 0xfdd0, 0 };
+	size_t key_path_length                 = 1;
+#else
+	system_character_t key_path[ 4 ]       = { (system_character_t) 0xef, (system_character_t) 0xb7, (system_character_t) 0x90, 0 };
+	size_t key_path_length                 = 3;
+#endif
+	system_character_t expected_path[ 11 ] = { ESCAPE_CHARACTER, 'U', '0', '0', '0', '0', 'f', 'd', 'd', '0', 0 };
+	system_character_t *path               = NULL;
+	size_t path_size                       = 0;
+	libcerror_error_t *error               = NULL;
+	int result                             = 0;
+
+	/* Test that an undefined Unicode character is escaped
+	 */
+	result = mount_path_string_copy_from_key_path(
+	          &path,
+	          &path_size,
+	          key_path,
+	          key_path_length,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "path",
+	 path );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = memory_compare(
+	          path,
+	          expected_path,
+	          sizeof( expected_path ) );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 0 );
+
+	memory_free(
+	 path );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( path != NULL )
+	{
+		memory_free(
+		 path );
+	}
+	return( 0 );
+}
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -1273,6 +1459,18 @@ int main(
 	REGF_TEST_RUN(
 	 "mount_path_string_extra",
 	 regf_test_tools_mount_path_string_extra )
+
+#if !defined( WINAPI )
+
+	REGF_TEST_RUN(
+	 "mount_path_string_invalid_strings",
+	 regf_test_tools_mount_path_string_invalid_strings );
+
+#endif /* !defined( WINAPI ) */
+
+	REGF_TEST_RUN(
+	 "mount_path_string_copy_from_key_path_undefined_character",
+	 regf_test_tools_mount_path_string_undefined_character );
 
 	return( EXIT_SUCCESS );
 

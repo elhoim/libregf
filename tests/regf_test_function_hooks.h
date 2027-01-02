@@ -57,6 +57,41 @@ extern int regf_test_fprintf_attempts_before_fail;
 
 extern int regf_test_signal_attempts_before_fail;
 
+#if defined( HAVE_MULTI_THREAD_SUPPORT ) && !defined( WINAPI ) && defined( HAVE_PTHREAD_H )
+
+#define REGF_TEST_RWLOCK_HOOKS	1
+
+extern int regf_test_pthread_rwlock_destroy_attempts_before_fail;
+
+extern int regf_test_pthread_rwlock_init_attempts_before_fail;
+
+extern int regf_test_pthread_rwlock_lock_attempts_before_fail;
+
+extern int regf_test_pthread_rwlock_unlock_attempts_before_fail;
+
+#endif /* defined( HAVE_MULTI_THREAD_SUPPORT ) && !defined( WINAPI ) && defined( HAVE_PTHREAD_H ) */
+
+/* Makes the next hooked function call fail and checks that call returns -1 and sets error
+ */
+#define REGF_TEST_ASSERT_HOOKED_FAILURE( attempts_before_fail, result, call, error ) \
+	attempts_before_fail = 0; \
+	result = call; \
+	if( attempts_before_fail != -1 ) \
+	{ \
+		fprintf( stdout, "%s:%d function hook was not called\n", __FILE__, __LINE__ ); \
+		attempts_before_fail = -1; \
+		goto on_error; \
+	} \
+	REGF_TEST_ASSERT_EQUAL_INT( \
+	 "result", \
+	 result, \
+	 -1 ); \
+	REGF_TEST_ASSERT_IS_NOT_NULL( \
+	 "error", \
+	 error ); \
+	libcerror_error_free( \
+	 &error );
+
 #endif /* defined( REGF_TEST_FUNCTION_HOOKS ) */
 
 #if defined( __cplusplus )

@@ -28,6 +28,7 @@
 #include <stdlib.h>
 #endif
 
+#include "regf_test_function_hooks.h"
 #include "regf_test_libcerror.h"
 #include "regf_test_libregf.h"
 #include "regf_test_macros.h"
@@ -1244,6 +1245,318 @@ on_error:
 
 #endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
 
+#if defined( REGF_TEST_RWLOCK_HOOKS ) && defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
+
+/* Tests the libregf_multi_string functions with failing read/write locks
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_multi_string_lock_errors(
+     void )
+{
+	uint8_t data[ 8 ]                    = { 'A', 0, 0, 0, 'B', 0, 0, 0 };
+	uint8_t utf8_string[ 16 ];
+	uint16_t utf16_string[ 16 ];
+
+	libcerror_error_t *error             = NULL;
+	libregf_multi_string_t *multi_string = NULL;
+	size_t size                          = 0;
+	int number_of_strings                = 0;
+	int result                           = 0;
+
+	result = libregf_multi_string_initialize(
+	          &multi_string,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	result = libregf_internal_multi_string_read_data(
+	          (libregf_internal_multi_string_t *) multi_string,
+	          data,
+	          8,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test the getter functions with pthread_rwlock_rdlock failing in libcthreads_read_write_lock_grab_for_read
+	 */
+	REGF_TEST_ASSERT_HOOKED_FAILURE(
+	 regf_test_pthread_rwlock_lock_attempts_before_fail,
+	 result,
+	 libregf_multi_string_get_number_of_strings(
+	  multi_string,
+	  &number_of_strings,
+	  &error ),
+	 error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "number_of_strings",
+	 (int) number_of_strings,
+	 0 );
+
+	REGF_TEST_ASSERT_HOOKED_FAILURE(
+	 regf_test_pthread_rwlock_lock_attempts_before_fail,
+	 result,
+	 libregf_multi_string_get_utf8_string_size(
+	  multi_string,
+	  0,
+	  &size,
+	  &error ),
+	 error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "size",
+	 (int) size,
+	 0 );
+
+	REGF_TEST_ASSERT_HOOKED_FAILURE(
+	 regf_test_pthread_rwlock_lock_attempts_before_fail,
+	 result,
+	 libregf_multi_string_get_utf8_string(
+	  multi_string,
+	  0,
+	  utf8_string,
+	  16,
+	  &error ),
+	 error );
+
+	REGF_TEST_ASSERT_HOOKED_FAILURE(
+	 regf_test_pthread_rwlock_lock_attempts_before_fail,
+	 result,
+	 libregf_multi_string_get_utf16_string_size(
+	  multi_string,
+	  0,
+	  &size,
+	  &error ),
+	 error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "size",
+	 (int) size,
+	 0 );
+
+	REGF_TEST_ASSERT_HOOKED_FAILURE(
+	 regf_test_pthread_rwlock_lock_attempts_before_fail,
+	 result,
+	 libregf_multi_string_get_utf16_string(
+	  multi_string,
+	  0,
+	  utf16_string,
+	  16,
+	  &error ),
+	 error );
+
+	/* Test the getter functions with pthread_rwlock_unlock failing in libcthreads_read_write_lock_release_for_read
+	 */
+	REGF_TEST_ASSERT_HOOKED_FAILURE(
+	 regf_test_pthread_rwlock_unlock_attempts_before_fail,
+	 result,
+	 libregf_multi_string_get_number_of_strings(
+	  multi_string,
+	  &number_of_strings,
+	  &error ),
+	 error );
+
+	REGF_TEST_ASSERT_HOOKED_FAILURE(
+	 regf_test_pthread_rwlock_unlock_attempts_before_fail,
+	 result,
+	 libregf_multi_string_get_utf8_string_size(
+	  multi_string,
+	  0,
+	  &size,
+	  &error ),
+	 error );
+
+	REGF_TEST_ASSERT_HOOKED_FAILURE(
+	 regf_test_pthread_rwlock_unlock_attempts_before_fail,
+	 result,
+	 libregf_multi_string_get_utf8_string(
+	  multi_string,
+	  0,
+	  utf8_string,
+	  16,
+	  &error ),
+	 error );
+
+	REGF_TEST_ASSERT_HOOKED_FAILURE(
+	 regf_test_pthread_rwlock_unlock_attempts_before_fail,
+	 result,
+	 libregf_multi_string_get_utf16_string_size(
+	  multi_string,
+	  0,
+	  &size,
+	  &error ),
+	 error );
+
+	REGF_TEST_ASSERT_HOOKED_FAILURE(
+	 regf_test_pthread_rwlock_unlock_attempts_before_fail,
+	 result,
+	 libregf_multi_string_get_utf16_string(
+	  multi_string,
+	  0,
+	  utf16_string,
+	  16,
+	  &error ),
+	 error );
+
+	result = libregf_multi_string_free(
+	          &multi_string,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( multi_string != NULL )
+	{
+		libregf_multi_string_free(
+		 &multi_string,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( REGF_TEST_RWLOCK_HOOKS ) && defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
+
+#if defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
+
+/* Tests the libregf_internal_multi_string_read_data function with values already set
+ * Returns 1 if successful or 0 if not
+ */
+int regf_test_internal_multi_string_read_data_already_set(
+     void )
+{
+	uint8_t data[ 8 ]                    = { 'A', 0, 0, 0, 'B', 0, 0, 0 };
+
+	libregf_multi_string_t *multi_string = NULL;
+	uint8_t *string                      = NULL;
+	size_t string_size                   = 0;
+	libcerror_error_t *error             = NULL;
+	int result                           = 0;
+
+	result = libregf_multi_string_initialize(
+	          &multi_string,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	/* Test read data when the data, strings or string sizes are already set
+	 */
+	( (libregf_internal_multi_string_t *) multi_string )->data = data;
+
+	result = libregf_internal_multi_string_read_data(
+	          (libregf_internal_multi_string_t *) multi_string,
+	          data,
+	          8,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	( (libregf_internal_multi_string_t *) multi_string )->data = NULL;
+
+	( (libregf_internal_multi_string_t *) multi_string )->strings = &string;
+
+	result = libregf_internal_multi_string_read_data(
+	          (libregf_internal_multi_string_t *) multi_string,
+	          data,
+	          8,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	( (libregf_internal_multi_string_t *) multi_string )->strings = NULL;
+
+	( (libregf_internal_multi_string_t *) multi_string )->string_sizes = &string_size;
+
+	result = libregf_internal_multi_string_read_data(
+	          (libregf_internal_multi_string_t *) multi_string,
+	          data,
+	          8,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 -1 );
+
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "error",
+	 error );
+
+	libcerror_error_free(
+	 &error );
+
+	( (libregf_internal_multi_string_t *) multi_string )->string_sizes = NULL;
+
+	result = libregf_multi_string_free(
+	          &multi_string,
+	          &error );
+
+	REGF_TEST_ASSERT_EQUAL_INT(
+	 "result",
+	 result,
+	 1 );
+
+	return( 1 );
+
+on_error:
+	if( error != NULL )
+	{
+		libcerror_error_free(
+		 &error );
+	}
+	if( multi_string != NULL )
+	{
+		( (libregf_internal_multi_string_t *) multi_string )->data         = NULL;
+		( (libregf_internal_multi_string_t *) multi_string )->strings      = NULL;
+		( (libregf_internal_multi_string_t *) multi_string )->string_sizes = NULL;
+
+		libregf_multi_string_free(
+		 &multi_string,
+		 NULL );
+	}
+	return( 0 );
+}
+
+#endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
+
 /* The main program
  */
 #if defined( HAVE_WIDE_SYSTEM_CHARACTER )
@@ -1376,6 +1689,22 @@ int main(
 	 error );
 
 #endif /* !defined( __BORLANDC__ ) || ( __BORLANDC__ >= 0x0560 ) */
+
+#endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
+
+#if defined( REGF_TEST_RWLOCK_HOOKS ) && defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
+
+	REGF_TEST_RUN(
+	 "libregf_multi_string_lock_errors",
+	 regf_test_multi_string_lock_errors );
+
+#endif /* defined( REGF_TEST_RWLOCK_HOOKS ) && defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
+
+#if defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT )
+
+	REGF_TEST_RUN(
+	 "libregf_internal_multi_string_read_data_already_set",
+	 regf_test_internal_multi_string_read_data_already_set );
 
 #endif /* defined( __GNUC__ ) && !defined( LIBREGF_DLL_IMPORT ) */
 
