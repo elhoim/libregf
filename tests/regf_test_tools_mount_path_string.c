@@ -21,7 +21,6 @@
 
 #include <common.h>
 #include <memory.h>
-#include <narrow_string.h>
 #include <types.h>
 
 #if defined( HAVE_STDLIB_H ) || defined( WINAPI )
@@ -1252,10 +1251,11 @@ on_error:
 int regf_test_tools_mount_path_string_invalid_strings(
      void )
 {
-	system_character_t *path = NULL;
-	size_t path_size         = 0;
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+	system_character_t invalid_path[ 3 ] = { LIBCPATH_SEPARATOR, (system_character_t) 0xff, 0 };
+	system_character_t *path             = NULL;
+	size_t path_size                     = 0;
+	libcerror_error_t *error             = NULL;
+	int result                           = 0;
 
 	/* Test invalid UTF-8 sequences and a relative path
 	 */
@@ -1279,7 +1279,7 @@ int regf_test_tools_mount_path_string_invalid_strings(
 	 &error );
 
 	result = mount_path_string_copy_to_key_path(
-	          "/\xff",
+	          invalid_path,
 	          2,
 	          &path,
 	          &path_size,
@@ -1359,26 +1359,32 @@ on_error:
 
 #endif /* !defined( WINAPI ) */
 
-#if !defined( WINAPI )
-
 /* Tests the mount_path_string_copy_from_key_path function with an undefined Unicode character
  * Returns 1 if successful or 0 if not
  */
 int regf_test_tools_mount_path_string_undefined_character(
      void )
 {
-	system_character_t *path = NULL;
-	size_t path_size         = 0;
-	libcerror_error_t *error = NULL;
-	int result               = 0;
+#if defined( HAVE_WIDE_SYSTEM_CHARACTER )
+	system_character_t key_path[ 2 ]       = { 0xfdd0, 0 };
+	size_t key_path_length                 = 1;
+#else
+	system_character_t key_path[ 4 ]       = { (system_character_t) 0xef, (system_character_t) 0xb7, (system_character_t) 0x90, 0 };
+	size_t key_path_length                 = 3;
+#endif
+	system_character_t expected_path[ 11 ] = { ESCAPE_CHARACTER, 'U', '0', '0', '0', '0', 'f', 'd', 'd', '0', 0 };
+	system_character_t *path               = NULL;
+	size_t path_size                       = 0;
+	libcerror_error_t *error               = NULL;
+	int result                             = 0;
 
 	/* Test that an undefined Unicode character is escaped
 	 */
 	result = mount_path_string_copy_from_key_path(
 	          &path,
 	          &path_size,
-	          "\xef\xb7\x90",
-	          3,
+	          key_path,
+	          key_path_length,
 	          &error );
 
 	REGF_TEST_ASSERT_EQUAL_INT(
@@ -1386,10 +1392,18 @@ int regf_test_tools_mount_path_string_undefined_character(
 	 result,
 	 1 );
 
-	result = narrow_string_compare(
+	REGF_TEST_ASSERT_IS_NOT_NULL(
+	 "path",
+	 path );
+
+	REGF_TEST_ASSERT_IS_NULL(
+	 "error",
+	 error );
+
+	result = memory_compare(
 	          path,
-	          "\\U0000fdd0",
-	          11 );
+	          expected_path,
+	          sizeof( expected_path ) );
 
 	REGF_TEST_ASSERT_EQUAL_INT(
 	 "result",
@@ -1414,8 +1428,6 @@ on_error:
 	}
 	return( 0 );
 }
-
-#endif /* !defined( WINAPI ) */
 
 /* The main program
  */
@@ -1456,13 +1468,9 @@ int main(
 
 #endif /* !defined( WINAPI ) */
 
-#if !defined( WINAPI )
-
 	REGF_TEST_RUN(
 	 "mount_path_string_copy_from_key_path_undefined_character",
 	 regf_test_tools_mount_path_string_undefined_character );
-
-#endif /* !defined( WINAPI ) */
 
 	return( EXIT_SUCCESS );
 
